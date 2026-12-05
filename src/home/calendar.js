@@ -114,10 +114,11 @@ function occurrences(events, from, to) {
 // ---------- fetching ----------
 const cache = new Map(); // person -> { at, events, error }
 async function load(person, url) {
-  if (!/^https:\/\//i.test(url)) return { error: 'The calendar address should start with https://' };
+  url = String(url || '').replace(/^webcal:/i, 'https:');
+  if (!/^https:\/\//i.test(url)) return { error: 'The calendar address should start with https://', events: [] };
   const c = cache.get(person); if (c && Date.now() - c.at < 10 * 60e3) return c;
   try {
-    const r = await fetch(url.replace(/^webcal:/i, 'https:'), { signal: AbortSignal.timeout(15000) });
+    const r = await fetch(url, { signal: AbortSignal.timeout(15000) });
     if (!r.ok) throw new Error(r.status === 404 ? 'Google says that address doesn\'t exist any more. Paste it again.' : `Calendar said ${r.status}`);
     const text = await r.text(); if (!/BEGIN:VCALENDAR/.test(text)) throw new Error('That address isn\'t a calendar (use the "Secret address in iCal format").');
     const v = { at: Date.now(), events: parse(text), error: null }; cache.set(person, v); return v;

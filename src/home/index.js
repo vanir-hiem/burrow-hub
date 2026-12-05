@@ -272,7 +272,7 @@ async function setup(a = {}) {
 function setupView() {
   const h = H(), S = ctx.config;
   return { ok: true, home: { ...h }, hue: { paired: !!S.secret('hueKey'), ok: hue.view().ok, error: hue.view().error, lights: hue.view().lights.map(l => ({ id: l.id, name: l.name, room: l.room })) },
-    tvs: sony.view(), ps4: ps4.view(), blink: blink.view(), weather: { place: h.weather.place, ok: weather.view().ok, error: weather.view().error },
+    tvs: sony.view(), ps4: ps4.view(), blink: { ...blink.view(), cameras: blink.view().cameras.map(({ img, ...c }) => ({ ...c, room: camRoom(c) })) }, weather: { place: h.weather.place, ok: weather.view().ok, error: weather.view().error },
     calendars: h.people.map(p => ({ id: p.id, name: p.name, set: !!S.secret(`calUrl:${p.id}`) })), calErrors: cal.errors, presence: presence.view() };
 }
 
