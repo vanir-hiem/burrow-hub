@@ -1,0 +1,31 @@
+/* 0.25.0 Settings › Hub: Proof, Who can do what, Activity (approved Hub proof + governance mock-up v1) */
+#hub-gov .hgstats{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px;margin:10px 0}
+#hub-gov .hgstats>div{background:#241b17;border:1px solid var(--line);border-radius:10px;padding:10px 12px}
+#hub-gov .hgstats b{display:block;font-size:22px;color:var(--ink)}#hub-gov .hgstats span{color:var(--muted);font-size:12px}
+#hub-gov .hg2{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:14px;align-items:start}
+@media (max-width:900px){#hub-gov .hg2,#hub-gov .hgstats{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}#hub-gov .hg2{grid-template-columns:minmax(0,1fr)}}
+#hub-gov svg.hgch{width:100%;height:auto;display:block}#hub-gov .hgch .ax{stroke:var(--line)}#hub-gov .hgch .xl{fill:var(--muted);font-size:10px;text-anchor:middle}
+#hub-gov .hgch rect.bu{fill:#4f8f4f}#hub-gov .hgch rect.br{fill:#b07a3c}#hub-gov .hgch rect.now{fill:var(--accent)}
+#hub-gov table.hgt{width:100%;border-collapse:collapse;font-size:13px}#hub-gov table.hgt td,#hub-gov table.hgt th{padding:5px 6px;border-bottom:1px solid var(--line);vertical-align:middle}
+#hub-gov table.hgt th{color:var(--muted);font-weight:600;font-size:12px}#hub-gov .num{text-align:right;white-space:nowrap}#hub-gov .small{font-size:12px}
+#hub-gov table.hgt input{width:52px;flex:none;padding:3px 5px;text-align:right;background:#16110e;color:var(--ink);border:1px solid var(--line);border-radius:6px;font:inherit}
+#hub-gov .hgsrc{display:block;color:var(--muted);font-size:11.5px}
+#hub-gov .hgub{display:inline-block;width:110px;height:8px;border-radius:4px;background:#1e1714;overflow:hidden;vertical-align:middle;margin-right:8px}
+#hub-gov .hgub i{display:block;height:100%}#hub-gov .hgub i.ok{background:var(--ok)}#hub-gov .hgub i.warn{background:var(--warn)}#hub-gov .hgub i.bad{background:var(--bad)}
+#hub-gov .hgck{list-style:none;padding:0;margin:6px 0 0;display:grid;grid-template-columns:1fr 1fr;gap:4px 14px}
+#hub-gov .hgck li{display:grid;grid-template-columns:18px 1fr;font-size:13px}#hub-gov .hgck li small{grid-column:2;color:var(--muted);font-size:11.5px}
+#hub-gov .hgck li.ok b{color:var(--ok)}#hub-gov .hgck li.wait b{color:var(--warn)}#hub-gov .hgck li.bad b{color:var(--bad)}
+#hub-gov .hgsum{background:#16110e;border:1px solid var(--line);border-radius:8px;padding:9px 11px;font-size:12.5px;white-space:pre-wrap;color:#e8dcc6}
+#hub-gov table.hgperm{width:100%;border-collapse:collapse;font-size:13px}#hub-gov table.hgperm td,#hub-gov table.hgperm th{padding:5px 6px;border-bottom:1px solid var(--line);text-align:left}
+#hub-gov th.pc,#hub-gov td.pc{text-align:center!important;width:110px}#hub-gov th.pc small{display:block;font-weight:400;font-size:11px;color:var(--muted)}
+#hub-gov .hgdot{display:inline-block;width:9px;height:9px;border-radius:50%;margin-right:5px}
+#hub-gov td.pc button{all:unset;cursor:pointer;width:34px;height:24px;border-radius:6px;display:inline-flex;align-items:center;justify-content:center;font-size:13px}
+#hub-gov td.pc button:focus-visible{outline:2px solid var(--accent)}
+#hub-gov td.pc.yes button{background:#20331f;color:#bfe9bd}#hub-gov td.pc.pin button{background:#3a3020;color:#ffd34d}#hub-gov td.pc.no button{background:#2a2420;color:#7d7064}
+#hub-gov td.pc button[data-lock]{cursor:not-allowed;opacity:.55}
+#hub-gov .hglegend{display:flex;flex-wrap:wrap;gap:14px;font-size:12px;color:var(--muted);margin-top:8px}
+#hub-gov .hgfil{display:flex;flex-wrap:wrap;gap:6px;margin:6px 0 8px;align-items:center}#hub-gov .hgfil .chip{cursor:pointer}
+#hub-gov .hgfil .chip.on{border-color:var(--accent);color:var(--ink);background:#3a2c24}
+#hub-gov .hgrs{font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:.04em;border-radius:4px;padding:1px 6px}
+#hub-gov .hgrs.done{background:#20331f;color:#bfe9bd}#hub-gov .hgrs.blocked,#hub-gov .hgrs.failed{background:#3b2020;color:#ffb3b3}#hub-gov .hgrs.asked{background:#3a3020;color:#ffd34d}
+#hub-gov tr.blocked td:first-child,#hub-gov tr.failed td:first-child{box-shadow:inset 3px 0 var(--bad)}
