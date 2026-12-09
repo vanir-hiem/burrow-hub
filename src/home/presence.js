@@ -2,7 +2,7 @@
 // Settings › Wi-Fi › (i) › IP Address; set "Private Wi-Fi Address" to Fixed for the home network). Once seen,
 // the phone is followed by its hardware (MAC) address, so a new IP from the router doesn't matter.
 // iPhones nap and stop answering for a while, so "away" only after 20 minutes without a sign.
-const { run, isWin } = require('../core/util');
+const { run, isWin } = require('burrow-core');
 
 const AWAY_AFTER = 20 * 60e3;
 let people = () => [], store = null, onChange = () => {}, t = null;

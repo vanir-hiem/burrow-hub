@@ -1,7 +1,7 @@
 // 0.25.0 Settings › Hub: Proof, Who can do what, Activity (approved Hub proof + governance mock-up v1, 2026-12-07).
 // Proof: uptime per device, automation and scene runs, minutes saved a day with X's own minutes, a one-time device
 // check and Copy summary (numbers only). Who can do what: a cell per action and person. Activity: every Hub action.
-// Loads after panel.js. Owner edition only.
+// Loads after shell.js.
 (() => {
   const box = $('#hub-gov'); if (!box) return;
   let v = null, filt = 'all', busy = false;
@@ -27,7 +27,7 @@
     const runs = p.runs.map(r => `<tr><td>${esc(r.name)}<small class="hgsrc">${esc(r.kind)}</small></td><td class="num">${r.n}</td><td class="num"><input type="number" min="0" max="120" value="${r.mins}" data-mins="${esc(r.id)}"> min</td><td class="num">${r.total} min</td></tr>`).join('');
     const ck = p.check ? p.check.items.map(i => `<li class="${i.ok === true ? 'ok' : i.ok === null ? 'wait' : 'bad'}"><b>${i.ok === true ? '✓' : i.ok === null ? '…' : '✗'}</b><span>${esc(i.name)}</span><small>${esc(i.note)}</small></li>`).join('') : '<li class="wait"><b>…</b><span>Not run yet</span><small>Press Check every device once everything is paired.</small></li>';
     return `<section class="card" id="hg-proof"><h3>Proof <small>the Hub on your real devices · started ${esc(short(new Date(p.start).toLocaleDateString('en-CA')))} · day ${Math.max(1, Math.ceil(s.daysRun))}</small></h3>
-      <p class="why" style="margin:4px 0 0">Burrow Buddy checks each set-up device once a minute (read-only) and counts every automation and scene. Minutes saved use your numbers below; they are estimates.</p>
+      <p class="why" style="margin:4px 0 0">Burrow Hub checks each set-up device once a minute (read-only) and counts every automation and scene. Minutes saved use your numbers below; they are estimates.</p>
       <div class="hgstats"><div><b>${s.uptime ?? '–'}${s.uptime != null ? '%' : ''}</b><span>uptime, ${Math.max(1, Math.round(s.daysRun))} day${Math.round(s.daysRun) === 1 ? '' : 's'}</span></div><div><b>${s.kinds}</b><span>automations and scenes in use</span></div><div><b>${s.runsPerDay}</b><span>runs a day</span></div><div><b>${s.minsPerDay}</b><span>minutes saved a day (est.)</span></div></div>
       <div class="hg2"><div><div class="label">Uptime by day</div>${chart(days, d => d.up, x => x == null ? 'no data' : `${x}% up`, 'bu', 100)}</div><div><div class="label">Automation and scene runs by day</div>${chart(days, d => d.runs, x => `${x} runs`, 'br')}</div></div>
       <div class="hg2" style="margin-top:10px"><div><div class="label">Devices</div><table class="hgt">${devs}</table>${p.devices.length < 2 ? '<p class="muted small">Devices show up here once they are paired below.</p>' : ''}</div>

@@ -1,4 +1,4 @@
-// The Hub: Burrow Buddy's smart home screen for the TV above the desk (approved Hub mock-up v4, 2026-12-05).
+// Burrow Hub: the smart home screen for the TV above the desk (approved Hub mock-up v4, 2026-12-05).
 // Rooms (Hue lights + what's in each room), Blink cameras, the two Sony TVs, the PS4, Jellyfin, weather and
 // warnings, both calendars (plus the clan's events), who's home, a shared list, chores and timers, scenes and a
 // few automations. Everything here is fed by this PC; the Hub window, the panel's Settings › Hub and the phone's
@@ -57,10 +57,10 @@ function nightNow(t = new Date()) {
 function health() {
   const probs = ctx.notify.getProblems ? ctx.notify.getProblems() : [];
   const svc = ctx.latest.services || [], down = (Array.isArray(svc) ? svc : svc.list || []).filter(s => s.state === 'down' || s.up === false);
-  return { ok: !probs.length && !down.length, problems: probs.slice(0, 4).map(p => p.title), down: down.map(s => s.name).slice(0, 6) };
+  return { watched: !!ctx.latest.services || probs.length > 0, ok: !probs.length && !down.length, problems: probs.slice(0, 4).map(p => p.title), down: down.map(s => s.name).slice(0, 6) };
 }
 // 0.25.0: without "Server details" the Hub only says all good / needs a look, not what
-function healthBrief() { const x = health(), n = x.down.length + x.problems.length; return { ok: x.ok, problems: n ? [`${n} thing${n === 1 ? '' : 's'} on the server need${n === 1 ? 's' : ''} a look`] : [], down: [] }; }
+function healthBrief() { const x = health(), n = x.down.length + x.problems.length; return { watched: x.watched, ok: x.ok, problems: n ? [`${n} thing${n === 1 ? '' : 's'} on the server need${n === 1 ? 's' : ''} a look`] : [], down: [] }; }
 // clan lane: Discord scheduled events and Wise Old Man competitions starting or ending today or tomorrow
 function clanEvents() {
   const from = cal.start || new Date().setHours(0, 0, 0, 0), to = from + 2 * 864e5, out = [];

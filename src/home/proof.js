@@ -50,7 +50,7 @@ function view(cfgMins, roles = 3, logged = 0) {
   const appMins = keys.reduce((a, k) => a + Math.min(p.days[k]?.app || 0, possible(k, p.start, now)), 0), possMins = keys.reduce((a, k) => a + possible(k, p.start, now), 0);
   const ndays = Math.max(1, possMins / 1440);
   const devIds = [...new Set(keys.flatMap(k => Object.keys(p.days[k]?.dev || {})))];
-  const devs = [{ id: 'app', name: 'Burrow Buddy app', check: 'running on this PC', up: pct(appMins, possMins), lastFail: null },
+  const devs = [{ id: 'app', name: 'Burrow Hub app', check: 'running on this PC', up: pct(appMins, possMins), lastFail: null },
     ...devIds.map(id => { let u = 0, n = 0; for (const k of keys) { const c = p.days[k]?.dev?.[id]; if (c) { u += c[0]; n += c[1]; } }
       return { id, name: p.names[id]?.name || id, check: p.names[id]?.check || '', up: pct(u, n), lastFail: p.lastFail[id] || null }; })];
   const runs = RUNS.map(r => { const n = keys.reduce((a, k) => a + (p.days[k]?.runs?.[r.id] || 0), 0); return { ...r, n, mins: mins[r.id], total: n * mins[r.id] }; });

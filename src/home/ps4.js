@@ -55,7 +55,7 @@ function creds() {
   return new CredentialManager(reject, storage);
 }
 function device() {
-  const P = lib(); if (!P) throw new Error('The PS4 part of Burrow Buddy is missing. Reinstall the app.');
+  const P = lib(); if (!P) throw new Error('The PS4 part of Burrow Hub is missing. Reinstall the app.');
   const ip = cfg().ip; if (!ip) throw new Error('Add the PS4\'s address in Settings › Hub.');
   return new P.PendingDevice(`with address ${ip}`, d => d.address.address === ip, {}, { deviceIp: ip, deviceType: 'PS4', timeoutMillis: 15000 }, undefined, creds());
 }

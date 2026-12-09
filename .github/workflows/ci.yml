@@ -1,0 +1,23 @@
+name: CI
+on: [push, pull_request]
+permissions:
+  contents: read
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      # The tests cover the governance modules (perms, audit, proof), which need no dependencies.
+      - name: Tests
+        run: npm test
+      - name: Every JavaScript file parses
+        run: |
+          fail=0
+          for f in $(git ls-files 'src/*.js' 'test/*.js'); do node --check "$f" || { echo "::error file=$f::does not parse"; fail=1; }; done
+          exit $fail
+      - name: No personal details
+        run: |
+          ! git grep -I -n -i -E 'duckdns\.org|192\.168\.1\.(122|254)|@gmail\.com|calendar\.google\.com/calendar/ical/[^ "]+' -- src

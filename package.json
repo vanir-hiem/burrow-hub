@@ -1,0 +1,22 @@
+{
+  "name": "burrow-hub",
+  "version": "0.1.0",
+  "description": "Smart home screen for a TV or second monitor, with per-person permissions, a 90-day activity log and a real-hardware reliability record.",
+  "main": "src/main.js",
+  "scripts": {
+    "start": "electron .",
+    "test": "node --test"
+  },
+  "engines": {
+    "node": ">=20"
+  },
+  "author": "vanir-hiem",
+  "license": "MIT",
+  "dependencies": {
+    "burrow-core": "github:vanir-hiem/burrow-core#v1.0.0",
+    "playactor": "^0.5.0"
+  },
+  "devDependencies": {
+    "electron": "33.4.11"
+  }
+}

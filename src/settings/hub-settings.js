@@ -1,6 +1,6 @@
 // Settings › Hub (approved Hub mock-up v4): the smart home screen on the TV above the desk. Turn it on, pick the
 // screen, night dim, TV care, the household view, automations, people (colour, phone, Google Calendar), and pair
-// Hue, Blink, both Sony TVs and the PS4. Loads after panel.js. Saves straight away; there is no Save button here.
+// Hue, Blink, both Sony TVs and the PS4. Loads after shell.js. Saves straight away; there is no Save button here.
 (() => {
   const box = $('#hub-set'); if (!box) return;
   let v = null, shows = null, places = null, found = null, busy = false;
@@ -25,7 +25,7 @@
     const b = v.blink || {};
     box.innerHTML = `
       <div class="card"><h3>Hub on the TV <small>${h.enabled ? (shows?.shown ? 'showing' : 'hidden') : 'off'}</small></h3>
-        <p class="muted">A full-screen Burrow Buddy window on the TV above your desk. It stays under your other windows and still takes clicks, and comes straight back after Win+D.</p>
+        <p class="muted">A full-screen Burrow Hub window on the TV above your desk. It stays under your other windows and still takes clicks, and comes straight back after Win+D.</p>
         ${chk('hub-on', h.enabled, 'Show the Hub', 'Tray menu › Hide the Hub tucks it away for a while')}
         <div class="form" style="margin-top:8px">
           <label>Show it on</label>${sel('hub-disp', (shows?.list || []).map(d => [d.id, `${d.name} · ${d.size}`]), h.display || shows?.current)}
@@ -59,7 +59,7 @@
         ${b.signedIn ? `<div class="form">${b.cameras.map(c => `<label>${esc(c.name)}</label>${sel(`camroom-${c.id}`, [['', 'Pick a room'], ...rooms()], c.room || '').replace('<select', `<select data-cam="${esc(c.id)}"`)}`).join('')}</div><div class="row"><button class="small ghost" data-h="blinkout">Sign out</button></div>`
           : b.need2fa ? `<div class="form"><label>Code from Blink</label><span class="row" style="margin:0"><input id="bl-code" inputmode="numeric" maxlength="8" style="flex:1"><button class="small" data-h="blink2fa">Verify</button></span></div>`
           : `<div class="form"><label>Email</label><input id="bl-email" type="email" autocomplete="off"><label>Password</label><input id="bl-pass" type="password" autocomplete="off"></div><div class="row"><button class="small" data-h="blinkin">Sign in</button></div>
-             <p class="muted small">The password is only sent to Blink and never saved; Burrow Buddy keeps the sign-in token, encrypted. Blink has no official way in, so Amazon can break this.</p>`}
+             <p class="muted small">The password is only sent to Blink and never saved; Burrow Hub keeps the sign-in token, encrypted. Blink has no official way in, so Amazon can break this.</p>`}
         ${b.error ? `<p class="warnline">${esc(b.error)}</p>` : ''}
       </div>
       <div class="card"><h3>Sony TVs</h3><p class="muted small">On each TV: Settings › Network › Home network › IP control: Authentication "Normal and Pre-Shared Key", set a key, and turn on Remote start. Give the TV a fixed address on the router.</p>${tvs}</div>

@@ -54,7 +54,7 @@ async function signIn(email, password) {
     const a = await go(j, `${URLS.authorize}?${q}`, { headers: page }); if (a.status !== 200) return { ok: false, msg: `Blink's sign-in page said ${a.status}.` };
     const html = await (await go(j, URLS.signin, { headers: page })).text();
     const m = /<script[^>]*id=["']oauth-args["'][^>]*>([\s\S]*?)<\/script>/i.exec(html); let csrf = null; try { csrf = JSON.parse(m?.[1] || '{}')['csrf-token']; } catch {}
-    if (!csrf) return { ok: false, msg: 'Blink changed its sign-in page. Burrow Buddy needs an update for Blink.' };
+    if (!csrf) return { ok: false, msg: 'Blink changed its sign-in page. Burrow Hub needs an update for Blink.' };
     const post = { 'User-Agent': WEB_UA, Accept: '*/*', Origin: OAUTH, Referer: URLS.signin };
     const r = await go(j, URLS.signin, { method: 'POST', headers: post, form: { username: email, password, 'csrf-token': csrf }, follow: false });
     let two = r.status === 412; if (r.status === 202) { const b = await r.json().catch(() => ({})); two = !!(b.tsv_state || b.tsv_methods || b.next_time_in_secs); }

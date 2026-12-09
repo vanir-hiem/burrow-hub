@@ -1,0 +1,37 @@
+/* The settings window: the same palette and controls as burrow-buddy's control panel. */
+:root{--bg:#1c1512;--card:#2c221d;--line:#3d3029;--ink:#f6ead8;--muted:#bfae98;--accent:#e0a35a;--ok:#6fcf6f;--warn:#ffd34d;--bad:#ff6b6b;--dim:#8f7f6d}
+*{box-sizing:border-box}
+html,body{margin:0;min-height:100%;background:var(--bg);color:var(--ink);font:14px/1.45 "Segoe UI",system-ui,sans-serif}
+main{max-width:860px;margin:0 auto;padding:22px 26px}
+header{display:flex;align-items:baseline;gap:12px;margin-bottom:14px}
+h1{font-size:22px;margin:0}
+h3{margin:0 0 10px;font-size:15px;display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+h3 small,label small{color:var(--muted);font-weight:400;margin-left:6px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:14px 16px;margin-bottom:14px;overflow-wrap:break-word;min-width:0}
+button{font:600 13px "Segoe UI",sans-serif;background:var(--accent);color:#2a1a0e;border:0;border-radius:8px;padding:7px 12px;cursor:pointer}
+button:hover{filter:brightness(1.08)}
+button.ghost{background:transparent;color:var(--ink);border:1px solid var(--line)}
+button.small{padding:4px 9px;font-size:12px}
+button:disabled{opacity:.5;cursor:default}
+button:focus-visible,input:focus-visible,select:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.muted{color:var(--muted)}
+.row{display:flex;gap:8px;flex-wrap:wrap;margin:8px 0}
+input,select{background:#1e1714;color:var(--ink);border:1px solid var(--line);border-radius:8px;padding:7px 9px;font:13px "Segoe UI",sans-serif;min-width:0;flex:1}
+input.tiny{flex:none;width:72px}
+.form{display:grid;grid-template-columns:minmax(120px,38%) 1fr;gap:8px 12px;align-items:center;margin-bottom:10px}
+.form label{color:var(--muted)}
+.kv{display:grid;grid-template-columns:auto 1fr;gap:3px 12px;font-size:12.5px;margin-bottom:6px}.kv span{color:var(--muted)}
+.warnline{color:#ffd0a0;margin-top:4px}
+.sdot{display:inline-block;width:.7em;height:.7em;border-radius:50%;vertical-align:.02em;margin-right:2px}
+.sdot.ok{background:var(--ok)}.sdot.bad{background:var(--bad)}.sdot.idle{background:#8a7d70}
+.lopt{display:flex;justify-content:space-between;align-items:center;gap:14px;padding:10px 0;border-bottom:1px solid var(--line)}
+.lopt:last-of-type{border-bottom:0}
+.lopt small{display:block;color:var(--muted)}
+.lopt.off{opacity:.45;pointer-events:none}
+.sw{position:relative;flex:none;cursor:pointer;margin:0}
+.sw input{position:absolute;opacity:0;width:0;height:0}
+.sw i{display:block;width:40px;height:22px;border-radius:99px;background:#5a4a40;position:relative;transition:background .15s}
+.sw i:after{content:"";position:absolute;left:3px;top:3px;width:16px;height:16px;border-radius:50%;background:#fff;transition:left .15s}
+.sw input:checked+i{background:var(--ok)}.sw input:checked+i:after{left:21px}
+.sw input:focus-visible+i{outline:2px solid var(--accent);outline-offset:2px}
+.toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%);z-index:95;background:var(--ink);color:#1c1512;border-radius:10px;padding:10px 16px;font-weight:600;box-shadow:0 8px 24px rgba(0,0,0,.4)}
