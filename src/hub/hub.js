@@ -4,9 +4,9 @@
 const $ = (s, r = document) => r.querySelector(s);
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const IMG = (n) => `img/${n}`;
-const CRYSTAL = { warm: 'crystal-Yellow.png', white: 'crystal-Cyan.png', red: 'crystal-Red.png', magenta: 'crystal-Magenta.png', blue: 'crystal-Blue.png', cyan: 'crystal-Cyan.png', green: 'crystal-Green.png' };
-const SWATCH = [['warm', 'crystal-Yellow.png'], ['red', 'crystal-Red.png'], ['magenta', 'crystal-Magenta.png'], ['blue', 'crystal-Blue.png'], ['cyan', 'crystal-Cyan.png'], ['green', 'crystal-Green.png']];
-const SCENES = [['movie', 'Movie night', 'audio.png'], ['raid', 'Raid night', 'raids.png'], ['bedtime', 'Bedtime', 'bed.png'], ['leaving', 'Leaving', 'leave.png']];
+const CRYSTAL = { warm: 'light-yellow.svg', white: 'light-cyan.svg', red: 'light-red.svg', magenta: 'light-magenta.svg', blue: 'light-blue.svg', cyan: 'light-cyan.svg', green: 'light-green.svg' };
+const SWATCH = [['warm', 'light-yellow.svg'], ['red', 'light-red.svg'], ['magenta', 'light-magenta.svg'], ['blue', 'light-blue.svg'], ['cyan', 'light-cyan.svg'], ['green', 'light-green.svg']];
+const SCENES = [['movie', 'Movie night', 'audio.svg'], ['raid', 'Raid night', 'raids.svg'], ['bedtime', 'Bedtime', 'bed.svg'], ['leaving', 'Leaving', 'leave.svg']];
 const tm = (t) => new Date(t).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' });
 const hr = (t) => new Date(t).toLocaleTimeString([], { hour: 'numeric' }).replace(/\s/g, '');
 const ago = (t) => { const m = Math.round((Date.now() - t) / 60e3); return m < 1 ? 'just now' : m < 60 ? `${m} min ago` : m < 1440 ? `${Math.round(m / 60)} h ago` : tm(t); };
@@ -44,7 +44,7 @@ function topBar(v) {
     : `<div><b>Weather</b><small>${esc(w.error || 'Pick your town in Settings › Hub')}</small></div>`;
   const people = (v.people || []).map(p => `<span class="hm ${p.home === true ? 'in' : p.home === false ? 'out' : ''}" style="--c:${esc(p.color)}"><i></i>${esc(p.name)}<small>${!p.tracked ? 'add phone' : p.home ? (p.since && Date.now() - p.since < 12 * 3600e3 ? `home ${tm(p.since)}` : 'home') : 'out'}</small></span>`).join('');
   const sc = SCENES.map(([id, name, ic]) => `<button class="sc ${v.scene?.id === id && Date.now() - v.scene.at < 6 * 3600e3 ? 'on' : ''} ${busy['sc' + id] ? 'busy' : ''}" data-scene="${id}"><img src="${IMG(ic)}">${name}</button>`).join('');
-  return `<div class="top"><img class="hi" src="${IMG('house.png')}"><span class="osrs y big">Burrow Hub</span>
+  return `<div class="top"><img class="hi" src="${IMG('house.svg')}"><span class="osrs y big">Burrow Hub</span>
     <span class="when"><span class="osrs w clockbig" id="clk">${tm(d).replace(/\s?[AP]M/i, '')}</span><small id="dte">${tm(d).replace(/^[\d:]+\s?/, '')} · ${d.toLocaleDateString([], { weekday: 'long', month: 'short', day: 'numeric' })}</small></span>
     <div class="wx">${wx}</div><div class="home">${people}</div><div class="scenes">${sc}</div></div>`;
 }
@@ -73,7 +73,7 @@ function calendar(v) {
 }
 function chips(items) { return items.length ? `<div class="chs">${items.map(([k, t]) => `<span class="ch"><i class="${k || 'off'}"></i>${esc(t)}</span>`).join('')}</div>` : ''; }
 function lightRow(l, sub) {
-  const pct = l.on ? Math.max(1, Math.round(l.bri || 0)) : 0, ic = CRYSTAL[l.mirek ? (l.mirek > 300 ? 'warm' : 'white') : 'warm'] || 'crystal-Yellow.png';
+  const pct = l.on ? Math.max(1, Math.round(l.bri || 0)) : 0, ic = CRYSTAL[l.mirek ? (l.mirek > 300 ? 'warm' : 'white') : 'warm'] || 'light-yellow.svg';
   return `<div class="lt ${l.on ? 'on' : ''}" data-light="${esc(l.id)}" data-on="${l.on ? 1 : 0}"><img src="${IMG(ic)}"><div class="ln"><b>${esc(l.name)}</b><small>${esc(sub || '')}</small><div class="lb tap" data-bri="${esc(l.id)}"><i style="width:${pct}%"></i></div></div><span class="lp">${l.on ? `${pct}%` : 'Off'}</span></div>`;
 }
 function rooms(v) {
@@ -95,12 +95,12 @@ function rooms(v) {
 }
 function cameras(v) {
   const c = v.cameras || {}, list = (c.list || []).slice().sort((a, b) => (b.lastMotion || 0) - (a.lastMotion || 0));
-  if (!c.signedIn) return `<div class="col c2"><div class="ph"><img class="pi" src="${IMG('camgnome.gif')}"><span class="osrs o">Cameras</span><small>Blink</small></div><div class="empty">${esc(c.error || 'Sign in to Blink in Settings › Hub to see the cameras here.')}</div></div>`;
+  if (!c.signedIn) return `<div class="col c2"><div class="ph"><img class="pi" src="${IMG('camera.svg')}"><span class="osrs o">Cameras</span><small>Blink</small></div><div class="empty">${esc(c.error || 'Sign in to Blink in Settings › Hub to see the cameras here.')}</div></div>`;
   const tile = (x) => { const m = x.lastMotion && Date.now() - x.lastMotion < 30 * 60e3;
     return `<div class="cam ${m ? 'mo' : ''} ${busy['snap' + x.id] ? 'snapping' : ''}" data-snap="${esc(x.id)}"><div class="shot">${x.img ? `<img src="${esc(x.img)}">` : '<span class="none">no picture yet</span>'}<span class="camtag">${m ? 'MOTION' : x.thumbAt ? `last picture ${ago(Date.parse(x.thumbAt) || Date.now())}` : 'last clip'}</span><span class="snapmsg">Waking camera… new snapshot in ~5 s</span></div>
       <div class="cf"><b>${esc(x.room && !x.name.toLowerCase().includes(x.room.toLowerCase()) ? `${x.name}` : x.name)}</b><small>${x.lastMotion ? `Motion · ${tm(x.lastMotion)}${m ? ` (${ago(x.lastMotion)})` : ''}` : 'Quiet'}</small><span class="arm ${x.armed ? 'a' : ''}">${x.armed ? 'Armed' : 'Off'}</span></div></div>`; };
   const ev = (c.events || []).slice(0, 5).map(e => `<span>${tm(e.at)} ${esc(e.camera)}</span>`).join('') || '<span class="muted">No motion yet today.</span>';
-  return `<div class="col c2"><div class="ph"><img class="pi" src="${IMG('camgnome.gif')}"><span class="osrs o">Cameras</span><small>Blink · ${list.length} camera${list.length === 1 ? '' : 's'} · tap a tile for a fresh snapshot</small><button class="ghost s" data-arm="${c.armed ? 0 : 1}">${c.armed ? 'Disarm' : 'Arm'}</button></div>
+  return `<div class="col c2"><div class="ph"><img class="pi" src="${IMG('camera.svg')}"><span class="osrs o">Cameras</span><small>Blink · ${list.length} camera${list.length === 1 ? '' : 's'} · tap a tile for a fresh snapshot</small><button class="ghost s" data-arm="${c.armed ? 0 : 1}">${c.armed ? 'Disarm' : 'Arm'}</button></div>
     <div class="cams ${list.length === 3 ? 'three' : ''}">${list.slice(0, 4).map(tile).join('')}</div>
     <div class="ev"><span class="osrs o">Today</span>${ev}<span class="muted">Tiles show the last picture. A fresh snapshot only when you tap (saves battery).</span></div></div>`;
 }
@@ -113,11 +113,11 @@ function screens(v) {
     const pills = [...ins, ...apps].map(([id, name, act]) => `<button class="pill ${act ? 'on' : ''}" data-tv="${esc(t.id)}" data-input="${esc(id)}">${esc(name)}</button>`).join('');
     const vol = t.volume != null ? t.volume : null;
     return `<div class="dev ${cls}"><div class="dh"><span class="pw" data-tvpower="${esc(t.id)}" data-on="${on ? 1 : 0}">⏻</span><div><b class="osrs y">${esc(t.name)}</b><small>${esc(state)}</small></div><span class="dsub">Sony · ${esc((t.room || '').toLowerCase())}</span></div>
-      <div class="pills tvp">${pills}${vol != null ? `<div class="vol"><img src="${IMG('audio.png')}"><button class="ghost s" data-vol="-2" data-tv="${esc(t.id)}">–</button><div class="lb"><i style="width:${Math.min(100, vol * 1.6)}%"></i></div><button class="ghost s" data-vol="+2" data-tv="${esc(t.id)}">+</button><span>${t.mute ? 'M' : vol}</span></div>` : ''}</div></div>`;
+      <div class="pills tvp">${pills}${vol != null ? `<div class="vol"><img src="${IMG('audio.svg')}"><button class="ghost s" data-vol="-2" data-tv="${esc(t.id)}">–</button><div class="lb"><i style="width:${Math.min(100, vol * 1.6)}%"></i></div><button class="ghost s" data-vol="+2" data-tv="${esc(t.id)}">+</button><span>${t.mute ? 'M' : vol}</span></div>` : ''}</div></div>`;
   }).join('');
   const p = v.ps4, ps4 = p ? (() => { const on = p.power === 'on', mins = p.today?.mins || 0;
     const sub = `${on ? (p.game ? `Playing ${p.game}` : 'On') : p.power === 'rest' ? 'Rest' : p.power === 'off' ? 'Off' : 'Not answering'}${mins ? ` · ${dur(mins)} today` : ''} · ${(p.room || '').toLowerCase()}`;
-    return `<div class="dev ${on ? 'on' : 'off'}"><div class="dh"><span class="pw" data-ps4="${on ? 'rest' : 'wake'}">⏻</span><div><b class="osrs y">PS4</b><small>${esc(sub)}</small></div><span class="dsub"><img src="${IMG('minigame.png')}"></span></div>
+    return `<div class="dev ${on ? 'on' : 'off'}"><div class="dh"><span class="pw" data-ps4="${on ? 'rest' : 'wake'}">⏻</span><div><b class="osrs y">PS4</b><small>${esc(sub)}</small></div><span class="dsub"><img src="${IMG('console.svg')}"></span></div>
       <div class="pills">${p.paired ? `<button class="pill" data-ps4="wake">Wake</button><button class="pill" data-ps4="rest">Rest mode</button>` : '<span class="muted" style="font-size:13px">Pair it in Settings › Hub to wake it and put it to rest.</span>'}</div></div>`; })() : '';
   const playing = (v.tvs || []).filter(t => t.playing), others = (v.jellyfin?.streams || []).filter(s => !playing.some(t => t.playing.title === s.title && t.playing.user === s.user));
   const np = playing.map(t => { const x = t.playing, pct = x.len ? Math.round(100 * x.pos / x.len) : 0;
@@ -132,12 +132,12 @@ function bottom(v) {
   const h = v.health || {}, ok = h.ok !== false, ppl = v.people || [], pc = (w) => ppl.find(p => p.id === w)?.color, pn = (w) => ppl.find(p => p.id === w)?.name || '';
   const hc = `<div class="hcard" data-health><span class="osrs o">Server</span><span class="hd big"><i class="${h.watched === false ? 'idle' : ok ? 'ok' : 'warn'}"></i>${h.watched === false ? 'Not connected' : ok ? 'All good' : 'Needs a look'}</span><small>${h.watched === false ? 'Add burrow-server to watch it' : ok ? 'Server, Jellyfin and the rest' : `${[...(h.down || []), ...(h.problems || [])].length} thing${[...(h.down || []), ...(h.problems || [])].length === 1 ? '' : 's'} · tap for details`}</small></div>`;
   const list = (v.list || []).slice(0, 8).map(x => `<label class="${x.done ? 'done' : ''}" data-item="${esc(x.id)}"><input type="checkbox" ${x.done ? 'checked' : ''} tabindex="-1">${esc(x.text)}${x.who ? `<small>${esc(pn(x.who))}</small>` : ''}</label>`).join('');
-  const lc = `<div class="lcard"><div class="lh"><img src="${IMG('list.png')}"><span class="osrs o">Shared list</span><small>add from your phones too</small><button class="ghost s" data-addlist>+ Add</button>${(v.list || []).some(x => x.done) ? '<button class="ghost s" data-cleardone style="margin-left:4px">Clear ticked</button>' : ''}</div>${list || '<span class="muted">Nothing on the list.</span>'}</div>`;
+  const lc = `<div class="lcard"><div class="lh"><img src="${IMG('list.svg')}"><span class="osrs o">Shared list</span><small>add from your phones too</small><button class="ghost s" data-addlist>+ Add</button>${(v.list || []).some(x => x.done) ? '<button class="ghost s" data-cleardone style="margin-left:4px">Clear ticked</button>' : ''}</div>${list || '<span class="muted">Nothing on the list.</span>'}</div>`;
   const ch = (v.chores || []).map(c => `<div class="cr ${c.done ? 'done' : ''}" data-chore="${esc(c.id)}" style="--c:${esc(pc(c.who) || '#6b5c48')}"><i></i>${esc(c.text)}<small>${c.done ? `done${c.doneBy ? ` · ${esc(pn(c.doneBy))}` : ''}` : `${c.repeat === 'daily' ? 'today' : c.repeat === 'weekly' ? 'this week' : ''}${c.who ? ` · ${esc(pn(c.who))}` : ''}`}</small></div>`);
   const tmr = (v.timers || []).map(t => `<div class="cr" ${t.game ? '' : `data-timer="${esc(t.id)}"`} style="--c:${esc(pc(t.who) || '#6b5c48')}"><i></i>${esc(t.name)}<small>${t.left <= 0 ? 'ready now' : `done in ${Math.max(1, Math.round(t.left / 60e3))} min`}</small></div>`);
-  const cc = `<div class="lcard"><div class="lh"><img src="${IMG('chores.png')}"><span class="osrs o">Chores &amp; timers</span><button class="ghost s" data-addchore>+ Add</button></div>${[...tmr, ...ch].slice(0, 8).join('') || '<span class="muted">All done.</span>'}</div>`;
+  const cc = `<div class="lcard"><div class="lh"><img src="${IMG('chores.svg')}"><span class="osrs o">Chores &amp; timers</span><button class="ghost s" data-addchore>+ Add</button></div>${[...tmr, ...ch].slice(0, 8).join('') || '<span class="muted">All done.</span>'}</div>`;
   const s = sayLine && Date.now() - sayLine.at < 10 * 60e3 ? sayLine : null;
-  const bc = `<div class="bcard">${brand ? `<img src="${brand}">` : `<img src="${IMG('house.png')}" style="height:70px;width:70px">`}<div><b class="osrs y">${esc(v.buddyName || 'Your buddy')}</b>${esc(s ? s.msg : v.buddy)}${s?.actions?.length ? `<div class="acts">${s.actions.map(a => `<button class="s" data-say="${esc(a.id)}">${esc(a.label)}</button>`).join('')}</div>` : ''}</div></div>`;
+  const bc = `<div class="bcard">${brand ? `<img src="${brand}">` : `<img src="${IMG('house.svg')}" style="height:70px;width:70px">`}<div><b class="osrs y">${esc(v.buddyName || 'Your buddy')}</b>${esc(s ? s.msg : v.buddy)}${s?.actions?.length ? `<div class="acts">${s.actions.map(a => `<button class="s" data-say="${esc(a.id)}">${esc(a.label)}</button>`).join('')}</div>` : ''}</div></div>`;
   return `<div class="bottom">${hc}${lc}${cc}${bc}</div>`;
 }
 function overlays(v) {
@@ -150,9 +150,9 @@ function overlays(v) {
       <div class="wb"><button data-play="${esc(p.picks?.[sel]?.id || '')}" data-tvid="${esc(tv?.id || '')}" ${busy.play ? 'disabled' : ''}>${busy.play ? 'Starting…' : `Play${tv ? ` on ${esc(tv.name)}` : ''}`}</button><button class="ghost" data-picks>Shuffle</button><button class="ghost" data-closepicks>Cancel</button></div><small class="muted">Starts Movie night too: light to 15% warm, PS4 to rest.</small></div></div>`;
   }
   if (v.recap) {
-    const r = v.recap, ic = { cam: 'camgnome.gif', new: 'new.png', req: 'event.png', chore: 'chores.png', ok: 'house.png' };
+    const r = v.recap, ic = { cam: 'camera.svg', new: 'new.svg', req: 'event.svg', chore: 'chores.svg', ok: 'house.svg' };
     return `<div class="ovl"><div class="wcard"><div class="wh"><span class="osrs y">Welcome home, ${esc(r.name)}</span><small>You were out ${tm(r.from)} to ${tm(r.to)}</small></div>
-      <div class="wl">${r.lines.map(l => `<span><img src="${IMG(ic[l.k] || 'house.png')}">${esc(l.text)}</span>`).join('')}</div><div class="wb"><button data-recapdone>Got it</button></div></div></div>`;
+      <div class="wl">${r.lines.map(l => `<span><img src="${IMG(ic[l.k] || 'house.svg')}">${esc(l.text)}</span>`).join('')}</div><div class="wb"><button data-recapdone>Got it</button></div></div></div>`;
   }
   return '';
 }

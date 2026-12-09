@@ -62,7 +62,7 @@ async function refresh() {
   } catch (e) { Object.assign(st, { ok: false, error: e.message }); }
   return st;
 }
-// Colours for the swatches: the Mourning's End crystals in the mock-up. Yellow is a warm white.
+// Colours for the light swatches (src/hub/img/light-*.svg). Yellow is a warm white.
 const COLORS = { warm: { mirek: 454 }, white: { mirek: 250 }, red: { xy: { x: 0.675, y: 0.322 } }, magenta: { xy: { x: 0.385, y: 0.155 } }, blue: { xy: { x: 0.167, y: 0.04 } },
   cyan: { xy: { x: 0.17, y: 0.34 } }, green: { xy: { x: 0.17, y: 0.7 } } };
 async function set(id, p = {}) {

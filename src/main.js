@@ -139,7 +139,7 @@ app.whenReady().then(() => {
     hubState: () => { const d = hubDisplay(); return { shown: !!hubWin && !hubWin.isDestroyed(), display: `${d.size.width}×${d.size.height}` }; },
   });
 
-  tray = new Tray(nativeImage.createFromPath(path.join(__dirname, 'hub', 'img', 'house.png')).resize({ width: 16, height: 16 }));
+  tray = new Tray(nativeImage.createFromPath(path.join(__dirname, 'hub', 'img', 'tray.png')).resize({ width: 16, height: 16 }));
   tray.setToolTip('Burrow Hub');
   tray.on('click', openSettings);
   refreshTray();
