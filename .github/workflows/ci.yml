@@ -20,4 +20,4 @@ jobs:
           exit $fail
       - name: No personal details
         run: |
-          ! git grep -I -n -i -E 'duckdns\.org|192\.168\.1\.(122|254)|@gmail\.com|calendar\.google\.com/calendar/ical/[^ "]+' -- src
+          ! git grep -I -n -i -E 'duckdns\.org|192\.168\.[0-9]+\.[0-9]+|@gmail\.com|calendar\.google\.com/calendar/ical/[^ "]+' -- src
