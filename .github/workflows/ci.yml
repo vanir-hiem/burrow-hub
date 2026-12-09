@@ -20,4 +20,7 @@ jobs:
           exit $fail
       - name: No personal details
         run: |
-          ! git grep -I -n -i -E 'duckdns\.org|192\.168\.[0-9]+\.[0-9]+|@gmail\.com|calendar\.google\.com/calendar/ical/[^ "]+' -- src
+          if git grep -I -n -i -E 'duckdns\.org|@gmail\.com|calendar\.google\.com/calendar/ical/[^ "]+' -- src; then exit 1; fi
+          # Any LAN address fails, except the example addresses the settings screens show as placeholders.
+          bad=$(git grep -I -h -o -E '192\.168\.[0-9]+\.[0-9]+' -- src | grep -vxE '192\.168\.1\.(40|50|60|70)' || true)
+          if [ -n "$bad" ]; then echo "::error::LAN address in src: $bad"; exit 1; fi
