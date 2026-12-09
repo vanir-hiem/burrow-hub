@@ -14,7 +14,7 @@
   "license": "MIT",
   "dependencies": {
     "burrow-core": "github:vanir-hiem/burrow-core#v1.0.0",
-    "playactor": "^0.5.0"
+    "playactor": "0.5.0"
   },
   "devDependencies": {
     "electron": "33.4.11"
