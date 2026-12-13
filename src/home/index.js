@@ -26,6 +26,7 @@ const roomOf = (name) => { const n = String(name || '').toLowerCase(); return H(
 // ---------- view ----------
 function lightsIn(room) { return hue.view().lights.filter(l => (l.room && l.room.toLowerCase() === room.toLowerCase()) || (!l.room && roomOf(l.name) === room) || H().lightRooms?.[l.id] === room); }
 function camRoom(c) { return H().cameraRooms?.[c.id] || roomOf(c.name); }
+const LOOKS = ['classic', 'glass', 'clear']; // Settings > Hub > Look: Classic, Glass (tinted) or Glass (clear)
 function view(col = 'hub') {
   const h = H(), b = blink.view(), tvs = sony.view(), p = ps4.view(), w = weather.view(), pres = presence.view();
   const people = h.people.map(x => ({ id: x.id, name: x.name, color: x.color, home: pres[x.id]?.home ?? null, since: pres[x.id]?.since || null, tracked: !!pres[x.id]?.tracked }));
@@ -35,7 +36,7 @@ function view(col = 'hub') {
     bridge: h.hue.ip && r === (h.hue.room || 'Living room'), pc: r === (h.pcRoom || 'Living room'), scene: roomScene(r) }));
   const t0 = new Date(); t0.setHours(0, 0, 0, 0);
   return {
-    enabled: !!h.enabled, at: Date.now(), view: h.view || 'household', care: h.care !== false, night: nightNow(), nightAt: h.nightAt || '00:30', bedtimeAt, scene: lastScene,
+    enabled: !!h.enabled, at: Date.now(), view: h.view || 'household', look: LOOKS.includes(h.look) ? h.look : 'classic', care: h.care !== false, night: nightNow(), nightAt: h.nightAt || '00:30', bedtimeAt, scene: lastScene,
     people, rooms,
     weather: w.ok ? { now: w.now, today: w.today, tomorrow: w.tomorrow, hours: w.hours.filter((_, i) => i % 2 === 0).slice(0, 4), coming: w.coming, place: w.place } : { error: w.error, place: w.place },
     alerts: (w.alerts || []).filter(a => !(H().dismissed || []).includes(a.id)),
@@ -303,6 +304,7 @@ async function setupOp(a = {}) {
       if (p.display !== undefined) out.display = p.display == null ? null : String(p.display).slice(0, 40);
       for (const k of ['nightAt']) if (/^\d{1,2}:\d{2}$/.test(p[k] || '')) out[k] = p[k];
       if (['household', 'everything'].includes(p.view)) out.view = p.view;
+      if (LOOKS.includes(p.look)) out.look = p.look;
       if (typeof p.care === 'boolean') out.care = p.care;
       if (p.auto && typeof p.auto === 'object') out.auto = Object.fromEntries(Object.entries(p.auto).filter(([, v]) => typeof v === 'boolean'));
       if (Array.isArray(p.people)) out.people = p.people.slice(0, 4).map((x, i) => ({ id: h.people[i]?.id || clean(x.id, 20) || `p${i}`, name: clean(x.name, 24) || `Person ${i + 1}`, color: /^#[0-9a-f]{6}$/i.test(x.color) ? x.color : h.people[i]?.color || '#e0a35a', ip: /^[\d.]*$/.test(x.ip || '') ? (x.ip || '') : '' }));
