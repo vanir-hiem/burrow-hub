@@ -1,0 +1,34 @@
+/* Glass look (Liquid Glass), chosen in Settings > Hub > Look. body[data-look=glass] is tinted, [data-look=clear] is
+   more see-through. The backdrop is a slow-drifting light of the Burrow colours, deeper at night, so the frosted
+   panels have something to bend. It moves very slowly and the panels shift with TV care, so nothing sits still. */
+body[data-look] .hub{background:#120c0a;isolation:isolate}
+body[data-look] .hub::before{content:"";position:absolute;inset:-12%;z-index:-1;pointer-events:none;
+  background:radial-gradient(38% 46% at 18% 22%,rgba(224,163,90,.55),transparent 70%),radial-gradient(34% 42% at 82% 18%,rgba(111,140,220,.40),transparent 70%),
+    radial-gradient(40% 50% at 70% 85%,rgba(209,51,143,.28),transparent 70%),radial-gradient(36% 44% at 26% 88%,rgba(95,207,95,.22),transparent 70%),
+    linear-gradient(160deg,#2a1d16,#140e0b 60%,#1a1420);filter:saturate(1.2);animation:lg-drift 180s ease-in-out infinite alternate}
+@keyframes lg-drift{from{transform:translate(-2%,-1%) rotate(0deg)}to{transform:translate(2%,1.5%) rotate(4deg)}}
+@media (prefers-reduced-motion:reduce){body[data-look] .hub::before{animation:none}}
+.hub.away::before{filter:brightness(.55) saturate(.9)}
+body[data-look]{--lg-fill:rgba(34,22,16,.40);--lg-sub:rgba(255,255,255,.05);--lg-edge:rgba(255,236,210,.20);--lg-hi:rgba(255,240,220,.38);--lg-blur:blur(28px) saturate(180%)}
+body[data-look=clear]{--lg-fill:rgba(255,248,240,.09);--lg-sub:rgba(255,255,255,.06);--lg-edge:rgba(255,255,255,.30);--lg-hi:rgba(255,255,255,.6);--lg-blur:blur(18px) saturate(190%) brightness(.8)}
+/* the glass: panels, the calendar strip, weather, people, server/list/chores cards and pop-up sheets */
+body[data-look] :is(.col,.cal,.wx,.hm,.hcard,.lcard,.sheet){
+  background:linear-gradient(160deg,rgba(255,255,255,.10),rgba(255,255,255,0) 38%,rgba(255,255,255,0) 70%,rgba(255,255,255,.05)),var(--lg-fill)!important;
+  -webkit-backdrop-filter:var(--lg-blur);backdrop-filter:var(--lg-blur);border:1px solid var(--lg-edge)!important;border-radius:24px;
+  box-shadow:inset 0 1px 0 var(--lg-hi),inset 0 -1px 0 rgba(255,255,255,.07),inset 0 0 24px rgba(255,255,255,.035),0 12px 36px rgba(0,0,0,.30)}
+body[data-look] .bcard{border-radius:24px;border:1px solid rgba(255,255,255,.28);box-shadow:inset 0 1px 0 rgba(255,255,255,.5),0 12px 36px rgba(0,0,0,.3);
+  background:linear-gradient(180deg,rgba(54,82,91,.72),rgba(68,89,87,.62))!important;-webkit-backdrop-filter:var(--lg-blur);backdrop-filter:var(--lg-blur)}
+/* rows inside a panel: a lighter layer of the same glass */
+body[data-look] :is(.room,.cf,.ev,.dev,.jf,.ch){background:var(--lg-sub)!important;border:1px solid rgba(255,255,255,.12)!important;border-radius:16px;box-shadow:inset 0 1px 0 rgba(255,255,255,.16)}
+body[data-look] .lt:hover{background:rgba(255,255,255,.08)}
+body[data-look] .lb{background:rgba(0,0,0,.35);border-radius:999px}
+body[data-look] .ce{background:color-mix(in srgb,var(--c) 34%,rgba(36,27,23,.35));-webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px)}
+/* scenes and buttons are pills: the active scene is amber glass, the rest clear glass */
+body[data-look] .sc{border-radius:999px;background:rgba(255,255,255,.08)!important;border:1px solid rgba(255,255,255,.22)!important;
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.38),0 4px 14px rgba(0,0,0,.22);-webkit-backdrop-filter:blur(14px) saturate(180%);backdrop-filter:blur(14px) saturate(180%)}
+body[data-look] .sc.on,body[data-look] button:not(.ghost):not(.sc):not(.pill){background:linear-gradient(180deg,rgba(255,214,150,.95),rgba(224,163,90,.88))!important;color:#2a1a0e!important;border-radius:999px;
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.65),inset 0 -2px 4px rgba(120,60,10,.25),0 3px 12px rgba(224,163,90,.3)}
+body[data-look] :is(button.ghost,.pill){border-radius:999px;background:rgba(255,255,255,.08)!important;border:1px solid rgba(255,255,255,.2)!important;box-shadow:inset 0 1px 0 rgba(255,255,255,.3)}
+body[data-look] .warnb{border-radius:999px;background:rgba(255,211,77,.14)!important;border-color:rgba(255,211,77,.5)!important;-webkit-backdrop-filter:blur(14px);backdrop-filter:blur(14px)}
+body[data-look] .ovl{background:rgba(0,0,0,.35)!important;-webkit-backdrop-filter:blur(6px);backdrop-filter:blur(6px)}
+body[data-look] .toast{border-radius:999px;background:rgba(20,14,10,.6)!important;border:1px solid var(--lg-edge);-webkit-backdrop-filter:blur(20px);backdrop-filter:blur(20px)}

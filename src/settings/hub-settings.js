@@ -10,6 +10,7 @@
   const rooms = () => (v.home.rooms || []).map(r => [r, r]);
 
   function paint() {
+    if (v?.home) { const lk = v.home.look; if (lk === 'glass' || lk === 'clear') document.body.dataset.look = lk; else delete document.body.dataset.look; } // Settings > Hub > Look
     if (!v) return; const h = v.home, a = h.auto || {};
     const people = h.people.map((p, i) => `<div class="form hp" data-i="${i}" style="grid-template-columns:110px 1fr 70px 1fr;margin-bottom:6px">
         <label>Name</label><input data-f="name" value="${esc(p.name)}" maxlength="24"><label>Colour</label><input data-f="color" type="color" value="${esc(p.color)}">
@@ -29,6 +30,7 @@
         ${chk('hub-on', h.enabled, 'Show the Hub', 'Tray menu › Hide the Hub tucks it away for a while')}
         <div class="form" style="margin-top:8px">
           <label>Show it on</label>${sel('hub-disp', (shows?.list || []).map(d => [d.id, `${d.name} · ${d.size}`]), h.display || shows?.current)}
+          <label>Look</label>${sel('hub-look', [['classic', 'Classic'], ['glass', 'Glass'], ['clear', 'Glass, clear (more see-through)']], h.look || 'classic')}
           <label>Night dim</label><input id="hub-night" type="time" value="${esc(h.nightAt || '00:30')}">
           <label>Who sees what</label>${sel('hub-view', [['household', 'Household view (server details on tap)'], ['everything', 'Everything']], h.view)}
           <label>Temperature</label>${sel('hub-units', [['f', '°F'], ['c', '°C']], h.weather?.units)}
@@ -80,6 +82,7 @@
     if (id === 'hub-disp') return save({ display: t.value });
     if (id === 'hub-night') return save({ nightAt: t.value });
     if (id === 'hub-view') return save({ view: t.value });
+    if (id === 'hub-look') return save({ look: t.value });
     if (id === 'hub-units') return save({ weather: { units: t.value } });
     if (id === 'hub-care') return save({ care: t.checked });
     if (id.startsWith('au-')) return save({ auto: { [id.slice(3)]: t.checked } });

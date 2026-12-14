@@ -183,6 +183,7 @@ function render() {
   const typing = document.activeElement && /INPUT|SELECT/.test(document.activeElement.tagName); if (typing) return; // don't wipe what's being typed
   const away = V.care && (V.people || []).some(p => p.tracked) && (V.people || []).filter(p => p.tracked).every(p => p.home === false);
   const hub = $('#hub'); hub.classList.toggle('away', !!away);
+  if (V.look === 'glass' || V.look === 'clear') document.body.dataset.look = V.look; else delete document.body.dataset.look; // Settings > Hub > Look
   const dim = V.night && Date.now() > wakeUntil && !sheet && !V.recap;
   hub.innerHTML = topBar(V) + alerts(V) + calendar(V) + `<div class="cols">${rooms(V)}${cameras(V)}${screens(V)}</div>` + bottom(V) + overlays(V) + (dim ? night(V) : '');
   if (sheet && /addlist|addchore/.test(sheet.kind)) { window.hub.typing(true); setTimeout(() => $('#t1')?.focus(), 30); }
