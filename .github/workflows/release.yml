@@ -1,0 +1,48 @@
+# Run it from GitHub: Actions → Release → Run workflow (leave the box empty for the version in package.json). A pushed v* tag also works.
+# Builds the Windows installer here (tools/release/build-installer.sh: Electron from package.json, dependencies from
+# package-lock.json, NSIS), checksums it and publishes a GitHub release with the notes from CHANGELOG.md.
+name: Release
+on:
+  push:
+    tags: ['v*']
+  workflow_dispatch:
+    inputs:
+      version:
+        description: 'Version to release. Leave empty for the version in package.json'
+        required: false
+        default: ''
+permissions:
+  contents: write
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with: { lfs: false }
+      - uses: actions/setup-node@v4
+        with: { node-version: 22 }
+      # burrow-core is a public GitHub dependency (package-lock pins the commit); fetch it over HTTPS, no key needed.
+      - name: Access to burrow-core
+        run: git config --global url."https://github.com/".insteadOf "ssh://git@github.com/"
+      - name: Pick the version
+        run: |
+          V="${{ inputs.version }}"; V="${V#v}"
+          if [ -z "$V" ]; then case "$GITHUB_REF_NAME" in v*) V="${GITHUB_REF_NAME#v}";; *) V=$(node -p "require('./package.json').version");; esac; fi
+          echo "V=$V" >> "$GITHUB_ENV"
+      - name: Build the installer
+        run: |
+          test "$(node -p "require('./package.json').version")" = "$V" || { echo "::error::package.json is $(node -p "require('./package.json').version"), not $V. Run this from the commit that has version $V."; exit 1; }
+          sudo apt-get update -qq && sudo apt-get install -y -qq nsis >/dev/null
+          tools/release/build-installer.sh out
+          mv "out/Burrow-Hub-Setup-$V.exe" "Burrow-Hub-Setup-$V.exe"
+      - name: Checksum
+        run: |
+          sha256sum "Burrow-Hub-Setup-$V.exe" > "Burrow-Hub-Setup-$V.exe.sha256"
+          echo "SUM=$(cut -d' ' -f1 Burrow-Hub-Setup-$V.exe.sha256)" >> "$GITHUB_ENV"
+      - name: Publish
+        env: { GH_TOKEN: '${{ github.token }}' }
+        run: |
+          NOTES=$(awk -v v="$V" '$0 ~ "^## New in "v":" {f=1; next} /^## New in / {f=0} f' CHANGELOG.md)
+          [ -n "$NOTES" ] || echo "::warning::CHANGELOG.md has no '## New in $V:' section, so the release notes are empty."
+          printf '%s\n\nSHA-256: %s\n' "$NOTES" "$SUM" > notes.md
+          gh release create "v$V" --target "$GITHUB_SHA" "Burrow-Hub-Setup-$V.exe" "Burrow-Hub-Setup-$V.exe.sha256" --title "$V" --notes-file notes.md
