@@ -12,6 +12,5 @@ module.exports = {
     ps4: { ip: '', room: 'Living room' }, hue: { ip: '', id: '', room: 'Living room' }, rooms: ['Living room', 'Patio', 'Bedroom'],
     cameraRooms: {}, lightRooms: {}, weather: { place: null, units: 'f', alerts: true }, dismissed: [], pcRoom: 'Living room', patioBri: 40,
     scenes: { movieRoom: 'Living room' },
-    onair: { enabled: false, channel: '', repo: '', branch: 'now-playing', frame: true, ffmpeg: '' }, // Share what's on
   },
 };
