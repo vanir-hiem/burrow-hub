@@ -1,6 +1,6 @@
 {
   "name": "burrow-hub",
-  "version": "0.4.0",
+  "version": "0.4.1",
   "description": "Smart home screen for a TV or second monitor, with per-person permissions, a 90-day activity log and a real-hardware reliability record.",
   "main": "src/main.js",
   "scripts": {
