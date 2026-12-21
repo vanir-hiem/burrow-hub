@@ -1,16 +1,17 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="en" data-bu-skin="classic">
 <head>
 <meta charset="utf-8">
 <meta http-equiv="Content-Security-Policy" content="default-src 'self'; img-src 'self' data:; style-src 'self' 'unsafe-inline'; script-src 'self'">
 <title>Burrow Hub settings</title>
-<link rel="stylesheet" href="settings.css"><link rel="stylesheet" href="hubgov.css"><link rel="stylesheet" href="glass.css">
+<link rel="stylesheet" href="../../node_modules/burrow-ui/burrow-ui.css"><link rel="stylesheet" href="settings.css"><link rel="stylesheet" href="hubgov.css">
 </head>
 <body>
 <main id="tab-settings" class="tab on">
-  <header><h1>Burrow Hub</h1><span class="muted">Settings</span></header>
+  <header><h1 class="bu-title">Burrow Hub</h1><span class="muted">Settings</span></header>
   <div class="setsec" id="set-hub"><div id="hub-gov"></div><div id="hub-set"><p class="muted">Loading…</p></div></div>
 </main>
+<script src="../../node_modules/burrow-ui/burrow-ui.js"></script>
 <script src="shell.js"></script>
 <script src="hub-settings.js"></script>
 <script src="hub-gov.js"></script>

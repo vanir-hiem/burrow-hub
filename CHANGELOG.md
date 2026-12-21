@@ -2,6 +2,14 @@
 
 Each release's notes. The release workflow publishes the section that matches the version.
 
+## New in 0.3.0: The shared Burrow look
+
+- **Nine looks for the Hub and its settings** instead of two: Classic, Dark, Sunrise, Lilac, Dusk, Midnight, Glass, Paper and Notebook, in Settings › Hub › Look. They come from [burrow-ui](https://github.com/vanir-hiem/burrow-ui), the look all the Burrow apps are moving to.
+- **Plain lettering**: the yellow game-style titles are gone.
+- **Glass is redrawn**: clear buttons, with an amber tint on the main one. "Glass, clear" is gone; if you had it, you get Glass. The backdrop no longer drifts, and TV care still shifts the picture every 10 minutes.
+- **A wave outline and a magnetic pull in the settings window**, each with a switch. The TV screen stays still.
+- The night screen is nearly black in every look.
+
 ## New in 0.2.0: Glass look and a Windows installer
 
 - **A Glass look for the Hub screen and its settings**: Settings › Hub › Look › Glass (or Glass, clear). Frosted panels and pill scenes over a slow-drifting light of the Burrow colours.

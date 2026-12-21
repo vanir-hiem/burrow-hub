@@ -98,3 +98,19 @@ test('proof: minutes per item are clamped to 0..120', () => {
   assert.equal(m['scene:bedtime'], 120);
   assert.equal(m['scene:movie'], 0);
 });
+
+test('look: any burrow-ui skin, and an old or unknown choice still gives a real one', () => {
+  const { LOOKS, lookOf } = require('../src/home/look');
+  assert.ok(LOOKS.includes('classic') && LOOKS.includes('glass'));
+  assert.equal(lookOf('midnight'), 'midnight');
+  assert.equal(lookOf('clear'), 'glass');
+  assert.equal(lookOf('toString'), 'classic');
+  assert.equal(lookOf(undefined), 'classic');
+});
+
+test('the pages load burrow-ui from where npm puts it', () => {
+  for (const page of ['hub/hub.html', 'settings/settings.html']) {
+    const file = path.join(__dirname, '../src', page);
+    for (const [, src] of fs.readFileSync(file, 'utf8').matchAll(/(?:href|src)="([^"]+)"/g)) assert.ok(fs.existsSync(path.join(path.dirname(file), src)), `${page}: ${src}`);
+  }
+});
