@@ -11,7 +11,6 @@ const weather = require('./weather');
 const calendar = require('./calendar');
 const presence = require('./presence');
 const jf = require('./jellyfin');
-const onair = require('./onair'); // Share what's on: a live channel's show and a frame, for your own website
 const perms = require('./perms'); // 0.25.0 who can do what
 const audit = require('./audit'); // 0.25.0 Activity
 const proof = require('./proof'); // 0.25.0 Proof on the real devices
@@ -278,11 +277,8 @@ async function run(a, from, col) {
   return { ok: false, msg: 'Unknown Hub action.' };
 }
 // Settings › Hub
-const SETUP_LOG = { onair: 'Share what\'s on', onairToken: 'Share what\'s on: GitHub token', onairNow: 'Share what\'s on: post now', jellyfin: 'Jellyfin', save: 'Settings', tvKey: 'TV key', huePair: 'Hue pairing', hueForget: 'Hue forgotten', blinkSignIn: 'Blink sign-in', blink2fa: 'Blink code', blinkOut: 'Blink signed out', ps4Pair: 'PS4 pairing', ps4Pin: 'PS4 code', ps4Forget: 'PS4 forgotten', place: 'Weather place', calUrl: 'Calendar link', perm: 'Who can do what', proofReset: 'New proof run', proofMinutes: 'Minutes saved', proofCheck: 'Device check' };
+const SETUP_LOG = { save: 'Settings', tvKey: 'TV key', huePair: 'Hue pairing', hueForget: 'Hue forgotten', blinkSignIn: 'Blink sign-in', blink2fa: 'Blink code', blinkOut: 'Blink signed out', ps4Pair: 'PS4 pairing', ps4Pin: 'PS4 code', ps4Forget: 'PS4 forgotten', place: 'Weather place', calUrl: 'Calendar link', perm: 'Who can do what', proofReset: 'New proof run', proofMinutes: 'Minutes saved', proofCheck: 'Device check' };
 function setupLine(a) {
-  if (a.op === 'onair') return Object.keys(a.patch || {}).slice(0, 5).join(', ');
-  if (a.op === 'onairToken') return a.token ? 'set' : 'removed';
-  if (a.op === 'jellyfin') return a.key ? 'address and key' : 'address';
   if (a.op === 'save') { const k = Object.keys(a.patch || {}); return k.length ? `changed ${k.slice(0, 4).join(', ')}` : ''; }
   if (a.op === 'perm') return `${nameOfCol(a.col)} · ${perms.nameOf(a.action)} → ${{ yes: 'allowed', pin: 'needs PIN', no: 'not allowed' }[a.v] || a.v}`;
   if (a.op === 'calUrl') return `${nameOfCol(a.who)}: ${a.url ? 'set' : 'removed'}`;
@@ -321,18 +317,6 @@ async function setupOp(a = {}) {
       if (Array.isArray(p.tvs) || p.ps4 || p.people) restart();
       ctx.onEnabled?.(); return { ok: true, ...setupView() }; }
     case 'tvKey': { const tv = h.tvs.find(t => t.id === a.id); if (!tv) return { ok: false }; S.setSecrets({ [`sonyPsk:${tv.id}`]: clean(a.key, 64) || null }); const r = await sony.test(tv); sony.refresh().then(push); return { ...r, ...setupView() }; }
-    case 'onair': { const p = a.patch || {}, o = { ...(h.onair || {}) };
-      if (typeof p.enabled === 'boolean') o.enabled = p.enabled;
-      if (typeof p.frame === 'boolean') o.frame = p.frame;
-      if (p.channel !== undefined) o.channel = clean(p.channel, 60);
-      if (p.repo !== undefined) { const r = clean(p.repo, 140).replace(/^https?:\/\/github\.com\//i, '').replace(/\.git$|\/+$/g, ''); if (r && !/^[A-Za-z0-9_.-]+\/[A-Za-z0-9_.-]+$/.test(r)) return { ok: false, msg: 'Type the repo as owner/name.', ...setupView() }; o.repo = r; }
-      if (p.branch !== undefined) { const b = clean(p.branch, 80) || 'now-playing'; if (!/^[A-Za-z0-9_./-]+$/.test(b)) return { ok: false, msg: 'That branch name has odd characters.', ...setupView() }; o.branch = b; }
-      if (p.ffmpeg !== undefined) o.ffmpeg = clean(p.ffmpeg, 260);
-      S.save({ home: { onair: o } }); if (o.enabled) onair.tick().then(push).catch(() => {}); return { ok: true, ...setupView() }; }
-    case 'onairToken': S.setSecrets({ onairGithub: clean(a.token, 255) || null }); return { ok: true, msg: a.token ? 'Token saved.' : 'Token removed.', ...setupView() };
-    case 'onairNow': { const r = await onair.tick(true); return { ...(r || { ok: false }), ...setupView() }; }
-    case 'jellyfin': { const base = clean(a.base, 200).replace(/\/+$/, ''); if (base && !/^https?:\/\/[^\s/]+/i.test(base)) return { ok: false, msg: 'The address starts with http:// or https://', ...setupView() };
-      S.save({ jellyfin: { ...(S.get().jellyfin || {}), base } }); if (a.key) S.setSecrets({ jellyfin: clean(a.key, 80) }); return { ok: true, msg: 'Jellyfin saved.', ...setupView() }; }
     case 'tvTest': { const tv = h.tvs.find(t => t.id === a.id); return tv ? sony.test(tv) : { ok: false }; }
     case 'hueFind': return { ok: true, bridges: await hue.discover() };
     case 'huePair': { const ip = String(a.ip || h.hue.ip || '').trim(); if (!/^\d{1,3}(\.\d{1,3}){3}$/.test(ip)) return { ok: false, msg: 'Type the bridge address (like 192.168.1.40), or press Find.' };
@@ -386,7 +370,7 @@ function setupView() {
   const h = H(), S = ctx.config;
   return { ok: true, home: { ...h, look: lookOf(h.look) }, hue: { paired: !!S.secret('hueKey'), ok: hue.view().ok, error: hue.view().error, lights: hue.view().lights.map(l => ({ id: l.id, name: l.name, room: l.room })) },
     tvs: sony.view(), ps4: ps4.view(), blink: { ...blink.view(), cameras: blink.view().cameras.map(({ img, ...c }) => ({ ...c, room: camRoom(c) })) }, weather: { place: h.weather.place, ok: weather.view().ok, error: weather.view().error },
-    calendars: h.people.map(p => ({ id: p.id, name: p.name, set: !!S.secret(`calUrl:${p.id}`) })), calErrors: cal.errors, presence: presence.view(), onair: onair.view() };
+    calendars: h.people.map(p => ({ id: p.id, name: p.name, set: !!S.secret(`calUrl:${p.id}`) })), calErrors: cal.errors, presence: presence.view() };
 }
 
 // ---------- start ----------
@@ -405,7 +389,7 @@ function restart() {
   presence.start({ people: () => H().people, store: ctx.store, onChange: (_v, e) => { if (e?.home) arrived(e.who, e.awayFor); push(); } });
 }
 function init(c) {
-  ctx = c; jf.init(c.config); onair.init({ config: c.config, log: (action, on, result, note) => autoLog(action, on, result, note) });
+  ctx = c; jf.init(c.config);
   try { audit.init(require('electron').app.getPath('userData')); } catch {}
   proof.init({ store: c.store, devices: proofDevices });
   if (!H().people?.length) return; // defaults always have people; guard for broken settings
@@ -417,6 +401,5 @@ function init(c) {
   setInterval(() => { tvMedia().then(() => automate()).catch(() => {}).finally(push); }, 60e3);
   setInterval(() => { try { if (H().enabled) proof.tick(); } catch {} }, 60e3); // 0.25.0 Proof: once a minute while the Hub is on
   setTimeout(() => tvMedia().then(push).catch(() => {}), 8000);
-  setInterval(() => { onair.tick().catch(() => {}); }, 60e3); // Share what's on (off until turned on in Settings)
 }
 module.exports = { init, view, op, setup, setupView, govView, push, SCENES, perms, audit, proof, _test: { nightNow, chores, choresView, list, timersView, clanEvents } };

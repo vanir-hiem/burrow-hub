@@ -24,25 +24,6 @@
         ${s.error ? `<span></span><span class="muted small" style="grid-column:span 3">${esc(s.error)}</span>` : ''}</div>`; }).join('');
     const p4 = v.ps4 || {}, pr = p4.pairing;
     const b = v.blink || {};
-    const oa = v.onair || {}, oj = oa.jellyfin || {}, when = (t) => (t ? new Date(t).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' }) : '');
-    const share = `<div class="bu-card card"><h3>Share what's on <small>${dot(oa.enabled ? (oa.error ? false : oa.last ? true : null) : null)} ${oa.enabled ? (oa.error ? esc(oa.error) : oa.last ? `${esc(oa.last)} · ${oa.live ? 'live frame' : 'guide picture'} · ${when(oa.at)}` : 'waiting for the first post') : 'off'}</small></h3>
-        <p class="muted">For your own website: the show on one Jellyfin live TV channel and a still from it, posted to a branch of a GitHub repo you own, so a static site can show it. Only the channel name, show title, times and the still are posted. Your Jellyfin address, key and library stay on this PC.</p>
-        <div class="form">
-          <label>Jellyfin address</label><input class="bu-field" id="oa-jfbase" value="${esc(oj.base || '')}" placeholder="http://localhost:8096">
-          <label>Jellyfin API key</label><span class="row" style="margin:0"><input class="bu-field" id="oa-jfkey" type="password" autocomplete="off" placeholder="${oj.key ? 'Set · paste a new one to change it' : 'Jellyfin › Dashboard › API Keys'}" style="flex:1"><button class="bu-btn2 small" data-h="oajf">Save</button></span>
-        </div>
-        ${chk('oa-on', oa.enabled, 'Share what\'s on', 'Checks once a minute; posts when the show changes and a fresh still every 5 minutes')}
-        ${chk('oa-frame', oa.frame !== false, 'Live still', 'Grab a frame from the channel with ffmpeg; otherwise use the guide picture')}
-        <div class="form" style="margin-top:8px">
-          <label>Live TV channel</label><input class="bu-field" id="oa-channel" value="${esc(oa.channel || '')}" placeholder="The channel's name in Jellyfin">
-          <label>GitHub repo</label><input class="bu-field" id="oa-repo" value="${esc(oa.repo || '')}" placeholder="owner/name">
-          <label>Branch</label><input class="bu-field" id="oa-branch" value="${esc(oa.branch || 'now-playing')}">
-          <label>GitHub token</label><span class="row" style="margin:0"><input class="bu-field" id="oa-token" type="password" autocomplete="off" placeholder="${oa.token ? 'Set · paste a new one to change it' : 'Fine-grained token: this repo only, Contents read and write'}" style="flex:1"><button class="bu-btn2 small" data-h="oatoken">Save</button></span>
-          <label>ffmpeg (optional)</label><input class="bu-field" id="oa-ffmpeg" value="${esc(oa.ffmpeg || '')}" placeholder="Found on its own when it's on PATH or in Jellyfin's folder">
-        </div>
-        <p class="muted small">The branch is replaced on every post, so it never fills up. Your site reads raw.githubusercontent.com/&lt;repo&gt;/&lt;branch&gt;/now.json and now.jpg.</p>
-        <div class="row"><button class="bu-btn small" data-h="oanow" ${oa.channel && oa.repo && oa.token ? '' : 'disabled'}>Post now</button></div>
-      </div>`;
     box.innerHTML = `
       <div class="bu-card card"><h3>Hub on the TV <small>${h.enabled ? (shows?.shown ? 'showing' : 'hidden') : 'off'}</small></h3>
         <p class="muted">A full-screen Burrow Hub window on the TV above your desk. It stays under your other windows and still takes clicks, and comes straight back after Win+D.</p>
@@ -92,7 +73,7 @@
           : pr?.step === 'pin' ? `<div class="form"><label>8-digit code</label><span class="row" style="margin:0"><input class="bu-field" id="ps4-pin" inputmode="numeric" maxlength="8" style="flex:1"><button class="bu-btn small" data-h="ps4pin">Pair</button></span></div><p class="muted small">On the PS4: Settings › Mobile App Connection Settings › Add Device shows the code.</p>`
           : pr?.step === 'app' ? '<p>Waiting: open the <b>PS4 Second Screen</b> app on a phone on the same Wi-Fi and pick <b>Burrow Buddy</b>.</p>'
           : `<div class="row"><button class="bu-btn small" data-h="ps4pair" ${h.ps4?.ip ? '' : 'disabled'}>Pair</button></div><p class="muted small">Pairing lets the Hub wake the PS4 and put it to rest. Turn the PS4 on, press Pair, then follow the two steps. ${pr?.step === 'failed' ? esc(pr.msg) : ''}</p>`}
-      </div>${share}`;
+      </div>`;
   }
   async function load() { [v, shows] = await Promise.all([api.invoke('homeSetup', {}), api.invoke('homeSetup', { op: 'displays' })]); paint(); }
   async function run(arg) { if (busy) return; busy = true; try { const r = await api.invoke('homeSetup', arg); if (r?.msg) toast(r.msg); if (r?.home) v = r; return r; } finally { busy = false; paint(); } }
@@ -110,10 +91,6 @@
     if (id === 'hub-magnetic') return save({ magnetic: t.checked });
     if (id.startsWith('au-')) return save({ auto: { [id.slice(3)]: t.checked } });
     if (t.dataset.cam) return save({ cameraRooms: { ...v.home.cameraRooms, [t.dataset.cam]: t.value } });
-    if (id === 'oa-on') return run({ op: 'onair', patch: { enabled: t.checked } });
-    if (id === 'oa-frame') return run({ op: 'onair', patch: { frame: t.checked } });
-    if (['oa-channel', 'oa-repo', 'oa-branch', 'oa-ffmpeg'].includes(id)) return run({ op: 'onair', patch: { [id.slice(3)]: t.value.trim() } });
-    if (id === 'oa-jfbase') return run({ op: 'jellyfin', base: t.value.trim() });
     if (id === 'ps4-ip' || id === 'ps4-room') return save({ ps4: { ip: $('#ps4-ip').value.trim(), room: $('#ps4-room').value } });
     const hp = t.closest('.hp'), ht = t.closest('.ht');
     if (hp && t.dataset.f) return save({ people: v.home.people.map((p, i) => (i === +hp.dataset.i ? { ...p, [t.dataset.f]: t.value.trim() } : p)) });
@@ -134,9 +111,6 @@
       if (op === 'blinkout' && confirm('Sign out of Blink? The cameras leave the Hub until you sign in again.')) await run({ op: 'blinkOut' });
       if (op === 'tvkey') await run({ op: 'tvKey', id: t.dataset.id, key: box.querySelector(`[data-psk="${t.dataset.id}"]`).value });
       if (op === 'tvtest') await run({ op: 'tvTest', id: t.dataset.id });
-      if (op === 'oatoken') await run({ op: 'onairToken', token: $('#oa-token').value.trim() });
-      if (op === 'oajf') await run({ op: 'jellyfin', base: $('#oa-jfbase').value.trim(), key: $('#oa-jfkey').value.trim() });
-      if (op === 'oanow') await run({ op: 'onairNow' });
       if (op === 'ps4pair') { await run({ op: 'ps4Pair' }); setTimeout(load, 4000); }
       if (op === 'ps4pin') await run({ op: 'ps4Pin', pin: $('#ps4-pin').value });
       if (op === 'ps4forget' && confirm('Forget the PS4 pairing?')) await run({ op: 'ps4Forget' });
