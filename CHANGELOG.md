@@ -2,6 +2,10 @@
 
 Each release's notes. The release workflow publishes the section that matches the version.
 
+## New in 0.4.0: Share what's on
+
+- **Share what's on** (Settings › Hub › Share what's on, off until you turn it on): tell your own website what one live channel on your Jellyfin server is showing. Every 5 minutes, and when the show changes, the Hub posts the show's name and a still from the channel to a branch of a GitHub repo you choose. Your Jellyfin address and key never leave this PC; only the title, times and the picture are posted. Needs a GitHub token that can write to that one repo, and ffmpeg for a live still (without it, the guide picture is used).
+
 ## New in 0.3.0: The shared Burrow look
 
 - **Nine looks for the Hub and its settings** instead of two: Classic, Dark, Sunrise, Lilac, Dusk, Midnight, Glass, Paper and Notebook, in Settings › Hub › Look. They come from [burrow-ui](https://github.com/vanir-hiem/burrow-ui), the look all the Burrow apps are moving to.
