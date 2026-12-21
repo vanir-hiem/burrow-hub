@@ -10,7 +10,7 @@ allowed or blocked, goes in a 90-day activity log.
 | | |
 | --- | --- |
 | **Built** | Dec 5 to Dec 8, 2026, as part of Burrow Buddy (0.19.0 Hub mode; 0.25.0 permissions, activity log and proof) |
-| **Stack** | Electron 33, plain JavaScript, [burrow-core](https://github.com/vanir-hiem/burrow-core) for settings, encrypted keys and notifications |
+| **Stack** | Electron 33, plain JavaScript, [burrow-core](https://github.com/vanir-hiem/burrow-core) for settings, encrypted keys and notifications, [burrow-ui](https://github.com/vanir-hiem/burrow-ui) for the look |
 | **Devices** | Philips Hue, Sony Bravia TVs (IP control), PS4 (Second Screen protocol), Blink cameras, Jellyfin, National Weather Service, Google Calendar (iCal) |
 | **My role** | Product owner: requirements, every design decision, review and acceptance of every change. Built by directing Claude Code (see [How this was built](#how-this-was-built)). |
 

@@ -26,7 +26,7 @@ const roomOf = (name) => { const n = String(name || '').toLowerCase(); return H(
 // ---------- view ----------
 function lightsIn(room) { return hue.view().lights.filter(l => (l.room && l.room.toLowerCase() === room.toLowerCase()) || (!l.room && roomOf(l.name) === room) || H().lightRooms?.[l.id] === room); }
 function camRoom(c) { return H().cameraRooms?.[c.id] || roomOf(c.name); }
-const LOOKS = ['classic', 'glass', 'clear']; // Settings > Hub > Look: Classic, Glass (tinted) or Glass (clear)
+const { LOOKS, lookOf } = require('./look');
 function view(col = 'hub') {
   const h = H(), b = blink.view(), tvs = sony.view(), p = ps4.view(), w = weather.view(), pres = presence.view();
   const people = h.people.map(x => ({ id: x.id, name: x.name, color: x.color, home: pres[x.id]?.home ?? null, since: pres[x.id]?.since || null, tracked: !!pres[x.id]?.tracked }));
@@ -36,7 +36,7 @@ function view(col = 'hub') {
     bridge: h.hue.ip && r === (h.hue.room || 'Living room'), pc: r === (h.pcRoom || 'Living room'), scene: roomScene(r) }));
   const t0 = new Date(); t0.setHours(0, 0, 0, 0);
   return {
-    enabled: !!h.enabled, at: Date.now(), view: h.view || 'household', look: LOOKS.includes(h.look) ? h.look : 'classic', care: h.care !== false, night: nightNow(), nightAt: h.nightAt || '00:30', bedtimeAt, scene: lastScene,
+    enabled: !!h.enabled, at: Date.now(), view: h.view || 'household', look: lookOf(h.look), care: h.care !== false, night: nightNow(), nightAt: h.nightAt || '00:30', bedtimeAt, scene: lastScene,
     people, rooms,
     weather: w.ok ? { now: w.now, today: w.today, tomorrow: w.tomorrow, hours: w.hours.filter((_, i) => i % 2 === 0).slice(0, 4), coming: w.coming, place: w.place } : { error: w.error, place: w.place },
     alerts: (w.alerts || []).filter(a => !(H().dismissed || []).includes(a.id)),
@@ -305,7 +305,7 @@ async function setupOp(a = {}) {
       for (const k of ['nightAt']) if (/^\d{1,2}:\d{2}$/.test(p[k] || '')) out[k] = p[k];
       if (['household', 'everything'].includes(p.view)) out.view = p.view;
       if (LOOKS.includes(p.look)) out.look = p.look;
-      if (typeof p.care === 'boolean') out.care = p.care;
+      for (const k of ['care', 'wave', 'magnetic']) if (typeof p[k] === 'boolean') out[k] = p[k];
       if (p.auto && typeof p.auto === 'object') out.auto = Object.fromEntries(Object.entries(p.auto).filter(([, v]) => typeof v === 'boolean'));
       if (Array.isArray(p.people)) out.people = p.people.slice(0, 4).map((x, i) => ({ id: h.people[i]?.id || clean(x.id, 20) || `p${i}`, name: clean(x.name, 24) || `Person ${i + 1}`, color: /^#[0-9a-f]{6}$/i.test(x.color) ? x.color : h.people[i]?.color || '#e0a35a', ip: /^[\d.]*$/.test(x.ip || '') ? (x.ip || '') : '' }));
       if (Array.isArray(p.tvs)) out.tvs = p.tvs.slice(0, 4).map((x, i) => ({ id: h.tvs[i]?.id || `tv${i}`, name: clean(x.name, 30) || `TV ${i + 1}`, room: clean(x.room, 30), ip: /^[\d.]*$/.test(x.ip || '') ? (x.ip || '') : '', jfDevice: clean(x.jfDevice, 40) }));
@@ -368,7 +368,7 @@ async function hardwareCheck() {
 }
 function setupView() {
   const h = H(), S = ctx.config;
-  return { ok: true, home: { ...h }, hue: { paired: !!S.secret('hueKey'), ok: hue.view().ok, error: hue.view().error, lights: hue.view().lights.map(l => ({ id: l.id, name: l.name, room: l.room })) },
+  return { ok: true, home: { ...h, look: lookOf(h.look) }, hue: { paired: !!S.secret('hueKey'), ok: hue.view().ok, error: hue.view().error, lights: hue.view().lights.map(l => ({ id: l.id, name: l.name, room: l.room })) },
     tvs: sony.view(), ps4: ps4.view(), blink: { ...blink.view(), cameras: blink.view().cameras.map(({ img, ...c }) => ({ ...c, room: camRoom(c) })) }, weather: { place: h.weather.place, ok: weather.view().ok, error: weather.view().error },
     calendars: h.people.map(p => ({ id: p.id, name: p.name, set: !!S.secret(`calUrl:${p.id}`) })), calErrors: cal.errors, presence: presence.view() };
 }
