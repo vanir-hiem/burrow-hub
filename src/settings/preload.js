@@ -1,4 +1,4 @@
-// The settings window's bridge: three actions (home, homeSetup, hubGov) and pushed Hub data.
+// The settings window's bridge: four actions (home, homeSetup, hubGov, updates) and pushed Hub data.
 const { contextBridge, ipcRenderer } = require('electron');
 contextBridge.exposeInMainWorld('api', {
   invoke: (name, arg) => ipcRenderer.invoke('settings:invoke', name, arg),

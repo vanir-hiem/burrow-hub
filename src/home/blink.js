@@ -8,7 +8,7 @@
 const crypto = require('crypto');
 
 const OAUTH = 'https://api.oauth.blink.com';
-const URLS = { authorize: `${OAUTH}/oauth/v2/authorize`, signin: `${OAUTH}/oauth/v2/signin`, verify: `${OAUTH}/oauth/v2/2fa/verify`, token: `${OAUTH}/oauth/token`,
+const URLS = { authorize: `${OAUTH}/oauth/v2/authorize`, signin: `${OAUTH}/oauth/v2/signin`, verify: `${OAUTH}/oauth/v2/2fa/verify`, resend: `${OAUTH}/oauth/v2/2fa/resend`, select: `${OAUTH}/oauth/v2/2fa/select`, token: `${OAUTH}/oauth/token`,
   tier: 'https://rest-prod.immedia-semi.com/api/v1/users/tier_info' };
 const REDIRECT = 'immedia-blink://applinks.blink.com/signin/callback';
 const WEB_UA = 'Mozilla/5.0 (iPhone; CPU iPhone OS 18_7 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/26.1 Mobile/15E148 Safari/604.1';
@@ -28,23 +28,58 @@ function jar() {
     header() { return [...c].map(([k, v]) => `${k}=${v}`).join('; '); }
   };
 }
-async function go(j, url, { method = 'GET', headers = {}, form = null, follow = true } = {}) {
+async function go(j, url, { method = 'GET', headers = {}, form = null, json = null, follow = true } = {}) {
   for (let hop = 0; hop < 8; hop++) {
     const res = await fetch(url, { method, redirect: 'manual', signal: AbortSignal.timeout(15000),
-      headers: { ...headers, ...(j.header() ? { Cookie: j.header() } : {}), ...(form ? { 'Content-Type': 'application/x-www-form-urlencoded' } : {}) },
-      body: form ? new URLSearchParams(form).toString() : undefined });
+      headers: { ...headers, ...(j.header() ? { Cookie: j.header() } : {}), ...(form ? { 'Content-Type': 'application/x-www-form-urlencoded' } : json ? { 'Content-Type': 'application/json' } : {}) },
+      body: form ? new URLSearchParams(form).toString() : json ? JSON.stringify(json) : undefined });
     j.take(res);
     const loc = res.headers.get('location');
     if (!follow || !loc || res.status < 300 || res.status > 399 || !/^https?:/i.test(new URL(loc, url).href)) return res;
-    url = new URL(loc, url).href; method = 'GET'; form = null;
+    url = new URL(loc, url).href; method = 'GET'; form = json = null;
   }
   throw new Error('Blink sent too many redirects.');
 }
 const b64url = (b) => b.toString('base64').replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
 function auth() { try { return JSON.parse(secret() || 'null'); } catch { return null; } }
-function hwId() { const a = auth(); return a?.hw && /^[0-9A-F-]{36}$/.test(a.hw) ? a.hw : crypto.randomUUID().toUpperCase(); }
+// Kept from the first try and through signing out: a new id every time looks to Blink like a new phone every time.
+function hwId() { const a = auth(); if (a?.hw && /^[0-9A-F-]{36}$/.test(a.hw)) return a.hw; const hw = crypto.randomUUID().toUpperCase(); setSecret(JSON.stringify({ hw })); return hw; }
 
 // ---------- sign in ----------
+// how Blink sends its code (tsv_state), as its own sign-in page names them
+const HOW = { email: 'an email', sms: 'a text', whatsapp: 'a WhatsApp message', voice: 'a phone call', totp: 'your authenticator app', push: 'a prompt in the Blink app' };
+const mask = (s) => { s = String(s || ''); return !s ? null : s.includes('@') ? s.replace(/^(.).*@/, '$1•••@') : `•••${s.slice(-2)}`; };
+const waitText = (s) => (s >= 90 ? `${Math.ceil(s / 60)} minutes` : `${Math.max(1, Math.ceil(s))} seconds`);
+const tooMany = (b) => ({ ok: false, msg: `Blink says too many tries. Wait ${waitText(+b.next_time_in_secs || 60)}, then try again.` });
+function codeSent(b) {
+  const how = HOW[b.tsv_state] ? b.tsv_state : pending.how || null;
+  Object.assign(pending, { how, to: mask(how === 'email' ? b.email : b.phone) || (how === pending.how ? pending.to : null), nextAt: Date.now() + (b.next_time_in_secs == null ? 60 : +b.next_time_in_secs || 0) * 1000 });
+  if (Array.isArray(b.tsv_methods)) pending.methods = b.tsv_methods.filter(m => HOW[m]);
+  st.need2fa = true; onChange(view());
+  if (!how) return 'Pick how Blink should send your code.';
+  if (how === 'totp') return 'Type the code from your authenticator app.';
+  if (how === 'push') return 'Blink sent a prompt to the Blink app, which can\'t be used here. Pick another way to get a code.';
+  return `Blink sent ${HOW[how]}${pending.to ? ` to ${pending.to}` : ''}. Type the code in.`;
+}
+// Send the code again, or another way. Same steps as "Resend Code" and "Try another way" on Blink's sign-in page.
+async function resend(method) {
+  if (!live()) return { ok: false, msg: 'That sign-in ran out. Start again.' };
+  const p = pending, other = method && method !== p.how;
+  if (other && !p.methods.includes(method)) return { ok: false, msg: 'Blink doesn\'t offer that for this account.' };
+  if (!other && !p.how) return { ok: false, msg: 'Pick how Blink should send your code.' };
+  if (!other && p.nextAt > Date.now()) return { ok: false, msg: `Blink lets you ask again in ${waitText((p.nextAt - Date.now()) / 1000)}.` };
+  try {
+    const r = other ? await go(p.j, URLS.select, { method: 'POST', headers: { ...p.post, 'CSRF-Token': p.csrf }, json: { tsv_method: method }, follow: false })
+      : await go(p.j, URLS.resend, { method: 'POST', headers: p.post, form: { 'csrf-token': p.csrf, tsv_method: p.how }, follow: false });
+    const b = await r.json().catch(() => ({}));
+    if (r.status === 429) return tooMany(b);
+    if (r.status !== (other ? 200 : 412)) return { ok: false, msg: `Blink didn't send it (${r.status}). Go back and sign in again.` };
+    if (pending !== p) return { ok: false, msg: 'That sign-in was cancelled.' };
+    return { ok: true, msg: codeSent({ tsv_state: method, ...b }) };
+  } catch (e) { return { ok: false, msg: `Couldn't reach Blink: ${e.message}` }; }
+}
+function cancel() { pending = null; st.need2fa = false; onChange(view()); return { ok: true }; }
+const live = () => { if (pending && Date.now() - pending.at > 10 * 60e3) { pending = null; st.need2fa = false; } return !!pending; };
 async function signIn(email, password) {
   const j = jar(), hw = hwId(), verifier = b64url(crypto.randomBytes(32)), challenge = b64url(crypto.createHash('sha256').update(verifier).digest());
   const q = new URLSearchParams({ app_brand: 'blink', app_version: '50.1', client_id: 'ios', code_challenge: challenge, code_challenge_method: 'S256', device_brand: 'Apple', device_model: 'iPhone16,1',
@@ -57,19 +92,25 @@ async function signIn(email, password) {
     if (!csrf) return { ok: false, msg: 'Blink changed its sign-in page. Burrow Hub needs an update for Blink.' };
     const post = { 'User-Agent': WEB_UA, Accept: '*/*', Origin: OAUTH, Referer: URLS.signin };
     const r = await go(j, URLS.signin, { method: 'POST', headers: post, form: { username: email, password, 'csrf-token': csrf }, follow: false });
-    let two = r.status === 412; if (r.status === 202) { const b = await r.json().catch(() => ({})); two = !!(b.tsv_state || b.tsv_methods || b.next_time_in_secs); }
-    if (two) { pending = { j, hw, verifier, csrf, post, at: Date.now() }; st.need2fa = true; onChange(view()); return { ok: true, need2fa: true, msg: 'Blink sent you a code by text or email. Type it in.' }; }
-    if (r.status < 300 || r.status > 399) return { ok: false, msg: r.status === 401 || r.status === 400 ? 'Blink didn\'t accept that email and password.' : r.status === 406 ? 'Blink is blocking sign-ins from apps right now. Try again later.' : `Blink said ${r.status}.` };
-    return finish(j, hw, verifier);
+    const b = await r.json().catch(() => ({}));
+    if (r.status === 201 || (r.status > 299 && r.status < 400)) return finish(j, hw, verifier);
+    if (r.status === 412 || ([200, 202].includes(r.status) && (b.tsv_state || b.tsv_methods || b.next_time_in_secs))) {
+      pending = { j, hw, verifier, csrf, post, at: Date.now(), methods: [] };
+      return { ok: true, need2fa: true, msg: codeSent(b) };
+    }
+    if (r.status === 429) return tooMany(b);
+    if (r.status === 403) return { ok: false, msg: b.error_cause === 'account_locked' ? 'Blink has locked this account for now. Open the Blink app to unlock it.' : 'Blink wants a new password for this account. Change it in the Blink app first.' };
+    return { ok: false, msg: r.status === 401 || r.status === 400 ? 'Blink didn\'t accept that email and password.' : r.status === 406 ? 'Blink is blocking sign-ins from apps right now. Try again later.' : `Blink said ${r.status}.` };
   } catch (e) { return { ok: false, msg: `Couldn't reach Blink: ${e.message}` }; }
 }
 async function verify(code) {
-  if (!pending || Date.now() - pending.at > 10 * 60e3) return { ok: false, msg: 'Start the Blink sign-in again.' };
-  const { j, hw, verifier, csrf, post } = pending;
+  if (!live()) return { ok: false, msg: 'That sign-in ran out. Start again.' };
+  const { j, hw, verifier, csrf, post, how } = pending;
   try {
-    const r = await go(j, URLS.verify, { method: 'POST', headers: post, form: { '2fa_code': String(code).trim(), 'csrf-token': csrf, remember_me: 'false' }, follow: false });
+    const r = await go(j, URLS.verify, { method: 'POST', headers: post, form: { '2fa_code': String(code).trim(), 'csrf-token': csrf, remember_me: 'false', ...(how ? { tsv_state: how } : {}) }, follow: false });
     const b = await r.json().catch(() => ({}));
-    if (r.status !== 201 || b.status !== 'auth-completed') return { ok: false, msg: 'That code didn\'t work. Check it and try again.' };
+    if (r.status === 429) return tooMany(b);
+    if (!(r.status === 201 && b.status === 'auth-completed') && !(r.status === 200 && b.status === '2fa_verified')) return { ok: false, msg: 'That code didn\'t work. Check it and try again.' };
     pending = null; st.need2fa = false; return finish(j, hw, verifier);
   } catch (e) { return { ok: false, msg: e.message }; }
 }
@@ -173,12 +214,12 @@ async function arm(on, netId) {
   try { for (const n of nets) await command(await api('POST', `/api/v1/accounts/${a.aid}/networks/${n.id}/state/${on ? 'arm' : 'disarm'}`)); await refresh(); onChange(view()); return { ok: true, msg: on ? 'Cameras armed.' : 'Cameras disarmed.' }; }
   catch (e) { return { ok: false, msg: e.message }; }
 }
-function signOut() { setSecret(null); pending = null; Object.assign(st, { ok: false, signedIn: false, cameras: [], networks: [], events: [], need2fa: false }); onChange(view()); return { ok: true }; }
-function view() { return { ok: st.ok, signedIn: st.signedIn, error: st.error, need2fa: st.need2fa, armed: st.networks.length ? st.networks.every(n => n.armed) : null, networks: st.networks, cameras: st.cameras.map(({ url, ...c }) => c), events: st.events.slice(0, 20).map(({ thumb, ...e }) => e), at: st.at }; }
+function signOut() { const hw = auth()?.hw; setSecret(hw ? JSON.stringify({ hw }) : null); pending = null; Object.assign(st, { ok: false, signedIn: false, cameras: [], networks: [], events: [], need2fa: false }); onChange(view()); return { ok: true }; }
+function view() { return { ok: st.ok, signedIn: st.signedIn, error: st.error, need2fa: st.need2fa && live(), code: live() ? { how: pending.how, to: pending.to, methods: pending.methods, nextAt: pending.nextAt } : null, armed: st.networks.length ? st.networks.every(n => n.armed) : null, networks: st.networks, cameras: st.cameras.map(({ url, ...c }) => c), events: st.events.slice(0, 20).map(({ thumb, ...e }) => e), at: st.at }; }
 function start(c) {
   secret = c.secret; setSecret = c.setSecret; onChange = c.onChange || onChange; onMotion = c.onMotion || onMotion;
   stop(); refresh().then(() => { onChange(view()); media(); });
   pollT = setInterval(() => refresh().then(onChange), 10 * 60e3); mediaT = setInterval(media, 2 * 60e3);
 }
 function stop() { clearInterval(pollT); clearInterval(mediaT); }
-module.exports = { start, stop, refresh, signIn, verify, snap, arm, signOut, view, _test: { thumbUrl, go, jar } };
+module.exports = { start, stop, refresh, signIn, verify, resend, cancel, snap, arm, signOut, view, _test: { thumbUrl, go, jar } };

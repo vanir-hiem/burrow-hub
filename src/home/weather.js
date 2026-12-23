@@ -14,7 +14,8 @@ const wet = (c) => (c >= 71 && c <= 77) || c === 85 || c === 86 ? 'snow' : (c >=
 const windWord = (mph) => mph >= 25 ? 'windy' : mph >= 12 ? 'breezy' : mph >= 5 ? 'light wind' : 'calm';
 
 async function geocode(name) {
-  const r = await fetch(`https://geocoding-api.open-meteo.com/v1/search?count=5&language=en&format=json&name=${encodeURIComponent(String(name).slice(0, 80))}`, { signal: AbortSignal.timeout(10000) });
+  name = String(name || '').split(',')[0].trim(); // "Dallas, TX" finds nothing; "Dallas" lists every one with its state
+  const r = await fetch(`https://geocoding-api.open-meteo.com/v1/search?count=10&language=en&format=json&name=${encodeURIComponent(name.slice(0, 80))}`, { signal: AbortSignal.timeout(10000) });
   const j = await r.json(); return (j.results || []).map(p => ({ name: [p.name, p.admin1, p.country_code].filter(Boolean).join(', '), lat: p.latitude, lon: p.longitude, tz: p.timezone }));
 }
 async function forecast() {

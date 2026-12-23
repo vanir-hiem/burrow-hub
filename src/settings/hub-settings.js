@@ -3,11 +3,13 @@
 // Hue, Blink, both Sony TVs and the PS4. Loads after shell.js. Saves straight away; there is no Save button here.
 (() => {
   const box = $('#hub-set'); if (!box) return;
-  let v = null, shows = null, places = null, found = null, busy = false;
+  let v = null, shows = null, places = null, found = null, busy = false, blEmail = '';
   const dot = (ok) => `<span class="sdot ${ok === true ? 'ok' : ok === false ? 'bad' : 'idle'}"></span>`;
   const sel = (id, opts, cur) => `<select class="bu-field" id="${id}">${opts.map(([k, t]) => `<option value="${esc(k)}" ${String(k) === String(cur) ? 'selected' : ''}>${esc(t)}</option>`).join('')}</select>`;
   const chk = (id, on, label, sub) => `<div class="lopt"><div><b>${esc(label)}</b>${sub ? `<small>${esc(sub)}</small>` : ''}</div><input type="checkbox" role="switch" class="bu-switch" aria-label="${esc(label)}" id="${id}" ${on ? 'checked' : ''}></div>`;
   const rooms = () => (v.home.rooms || []).map(r => [r, r]);
+
+  const HOW = { email: 'email', sms: 'text', whatsapp: 'WhatsApp', voice: 'phone call', totp: 'authenticator app', push: 'Blink app' };
 
   function paint() {
     if (v?.home) { BurrowUI.setSkin(v.home.look); BurrowUI.set({ wave: v.home.wave !== false, magnetic: v.home.magnetic !== false }); }
@@ -61,8 +63,11 @@
       </div>
       <div class="bu-card card"><h3>Blink <small>${dot(b.signedIn ? b.ok : null)} ${b.signedIn ? `signed in · ${b.cameras.length} camera${b.cameras.length === 1 ? '' : 's'}` : 'not signed in'}</small></h3>
         ${b.signedIn ? `<div class="form">${b.cameras.map(c => `<label>${esc(c.name)}</label>${sel(`camroom-${c.id}`, [['', 'Pick a room'], ...rooms()], c.room || '').replace('<select', `<select data-cam="${esc(c.id)}"`)}`).join('')}</div><div class="row"><button class="bu-btn2 small" data-h="blinkout">Sign out</button></div>`
-          : b.need2fa ? `<div class="form"><label>Code from Blink</label><span class="row" style="margin:0"><input class="bu-field" id="bl-code" inputmode="numeric" maxlength="8" style="flex:1"><button class="bu-btn small" data-h="blink2fa">Verify</button></span></div>`
-          : `<div class="form"><label>Email</label><input class="bu-field" id="bl-email" type="email" autocomplete="off"><label>Password</label><input class="bu-field" id="bl-pass" type="password" autocomplete="off"></div><div class="row"><button class="bu-btn small" data-h="blinkin">Sign in</button></div>
+          : b.need2fa ? `<p>${b.code?.how && b.code.how !== 'push' ? `Your code comes by <b>${esc(HOW[b.code.how])}</b>${b.code.to ? ` to ${esc(b.code.to)}` : ''}.` : 'Pick how Blink should send your code.'}</p>
+             <div class="form"><label>Code from Blink</label><span class="row" style="margin:0"><input class="bu-field" id="bl-code" inputmode="numeric" autocomplete="one-time-code" maxlength="8" style="flex:1"><button class="bu-btn small" data-h="blink2fa">Verify</button></span></div>
+             <div class="row">${b.code?.how && !['push', 'totp'].includes(b.code.how) ? '<button class="bu-btn2 small" data-h="blinkagain">Send the code again</button>' : ''}${(b.code?.methods || []).filter(m => m !== b.code.how && m !== 'push').map(m => `<button class="bu-btn2 small" data-h="blinkagain" data-method="${esc(m)}">Use ${esc(HOW[m])} instead</button>`).join('')}<button class="bu-btn2 small" data-h="blinkback">Use a different account</button></div>
+             <p class="muted small">Nothing after a minute? Check spam, and check the Blink app for which phone number and email the account has.</p>`
+          : `<div class="form"><label>Email</label><input class="bu-field" id="bl-email" type="email" autocomplete="off" value="${esc(blEmail)}"><label>Password</label><input class="bu-field" id="bl-pass" type="password" autocomplete="off"></div><div class="row"><button class="bu-btn small" data-h="blinkin">Sign in</button></div>
              <p class="muted small">The password is only sent to Blink and never saved; Burrow Hub keeps the sign-in token, encrypted. Blink has no official way in, so Amazon can break this.</p>`}
         ${b.error ? `<p class="warnline">${esc(b.error)}</p>` : ''}
       </div>
@@ -101,13 +106,15 @@
     try {
       if (op === 'cal' || op === 'calclear') await run({ op: 'calUrl', who: t.dataset.who, url: op === 'cal' ? box.querySelector(`[data-cal="${t.dataset.who}"]`).value.trim() : '' });
       if (op === 'scan') { const r = await api.invoke('homeSetup', { op: 'presenceScan' }); found = r.devices || []; paint(); }
-      if (op === 'place') { const r = await api.invoke('homeSetup', { op: 'place', q: $('#hub-place').value.trim() }); places = r.places || []; paint(); }
-      if (op === 'pick') { const q = $('#hub-place')?.value.trim() || v.home.weather?.place?.name; await run({ op: 'place', q, pick: +t.dataset.i }); places = null; paint(); }
+      if (op === 'place') { const r = await api.invoke('homeSetup', { op: 'place', q: $('#hub-place').value.trim() }); if (r.msg) toast(r.msg); places = r.places || null; paint(); }
+      if (op === 'pick') { const r = await run({ op: 'place', pick: +t.dataset.i }); if (r?.ok) places = null; paint(); }
       if (op === 'huefind') { const r = await api.invoke('homeSetup', { op: 'hueFind' }); const ip = r.bridges?.[0]?.ip; if (ip) $('#hue-ip').value = ip; else toast('No bridge found. Check the Hue app for its address.'); }
       if (op === 'huepair') await run({ op: 'huePair', ip: $('#hue-ip').value.trim() });
       if (op === 'hueforget' && confirm('Forget the Hue bridge? You would press its button again to pair.')) await run({ op: 'hueForget' });
-      if (op === 'blinkin') { const r = await run({ op: 'blinkSignIn', email: $('#bl-email').value, password: $('#bl-pass').value }); if (r?.ok === false && !r.msg) toast('Blink said no.'); }
+      if (op === 'blinkin') { blEmail = $('#bl-email').value.trim(); const r = await run({ op: 'blinkSignIn', email: $('#bl-email').value, password: $('#bl-pass').value }); if (r?.ok === false && !r.msg) toast('Blink said no.'); }
       if (op === 'blink2fa') await run({ op: 'blink2fa', code: $('#bl-code').value.trim() });
+      if (op === 'blinkagain') await run({ op: 'blinkResend', method: t.dataset.method });
+      if (op === 'blinkback') { await run({ op: 'blinkCancel' }); $('#bl-email')?.focus(); }
       if (op === 'blinkout' && confirm('Sign out of Blink? The cameras leave the Hub until you sign in again.')) await run({ op: 'blinkOut' });
       if (op === 'tvkey') await run({ op: 'tvKey', id: t.dataset.id, key: box.querySelector(`[data-psk="${t.dataset.id}"]`).value });
       if (op === 'tvtest') await run({ op: 'tvTest', id: t.dataset.id });

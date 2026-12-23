@@ -1,4 +1,4 @@
-// 0.25.0 Hub Activity (approved Hub proof + governance mock-up v1): every Hub action, blocked ones too, with who did
+// 0.25.0 Hub Activity: every Hub action, blocked ones too, with who did
 // it, where from and what happened. Kept 90 days in hub-activity.jsonl on this PC. Never camera images, PINs or
 // IP addresses: only the short words the Activity card shows.
 const fs = require('fs');

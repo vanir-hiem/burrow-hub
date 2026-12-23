@@ -1,5 +1,5 @@
 'use strict';
-// Tests for the governance parts of the Hub: who can do what, the activity log, and the proof numbers.
+// Tests for the governance parts of the Hub: who can do what, and the activity log.
 const test = require('node:test');
 const assert = require('node:assert/strict');
 const fs = require('fs');
@@ -7,7 +7,6 @@ const os = require('os');
 const path = require('path');
 const perms = require('../src/home/perms');
 const audit = require('../src/home/audit');
-const proof = require('../src/home/proof');
 
 const home = { people: [{ id: 'alex', name: 'Alex' }, { id: 'sam', name: 'Sam' }], perms: {} };
 
@@ -76,27 +75,6 @@ test('audit: rows older than 90 days are trimmed', () => {
   fs.writeFileSync(path.join(dir, 'hub-activity.jsonl'), `${JSON.stringify(old)}\n`);
   audit.init(dir);
   assert.equal(audit.read().length, 0);
-});
-
-test('proof: counts uptime and runs, and the summary has numbers only', () => {
-  const mem = {}; const store = { get: (k, d) => (k in mem ? mem[k] : d), set: (k, v) => { mem[k] = v; } };
-  proof.init({ store, devices: () => [{ id: 'hue', name: 'Hue bridge', check: 'light list', up: true }, { id: 'tv1', name: 'Living room TV', check: 'power', up: false }] });
-  proof.tick(); proof.tick();
-  proof.run('scene:bedtime'); proof.run('timerDone'); proof.run('not-a-run');
-  const v = proof.view({ 'scene:bedtime': 5 });
-  const runs = Object.fromEntries(v.runs.map(r => [r.id, r]));
-  assert.equal(runs['scene:bedtime'].n, 1);
-  assert.equal(runs['scene:bedtime'].total, 5, 'uses the owner\'s minutes');
-  const devs = Object.fromEntries(v.devices.map(d => [d.id, d]));
-  assert.equal(devs.hue.up, 100);
-  assert.equal(devs.tv1.up, 0);
-  assert.ok(!/Hue|Living|TV/.test(v.summary), 'summary leaves out device and room names');
-});
-
-test('proof: minutes per item are clamped to 0..120', () => {
-  const m = proof.minutesFor({ 'scene:bedtime': 999, 'scene:movie': -3 });
-  assert.equal(m['scene:bedtime'], 120);
-  assert.equal(m['scene:movie'], 0);
 });
 
 test('look: any burrow-ui skin, and an old or unknown choice still gives a real one', () => {

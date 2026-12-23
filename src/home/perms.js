@@ -1,4 +1,4 @@
-// 0.25.0 "Who can do what" (approved Hub proof + governance mock-up v1). One cell per action and person:
+// 0.25.0 "Who can do what". One cell per action and person:
 // 'yes' (allowed), 'pin' (asks the phone PIN every time) or 'no'. Columns are the Hub's people (the first one is the
 // owner) plus 'hub' = anyone tapping the TV. Your PC (panel, buddy bubble) is always the owner and always allowed:
 // the owner's column is for the owner's phone. The Hub screen has no keypad, so its cells are 'yes' or 'no'.
