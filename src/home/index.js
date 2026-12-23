@@ -28,7 +28,7 @@ const roomOf = (name) => { const n = String(name || '').toLowerCase(); return H(
 // ---------- view ----------
 function lightsIn(room) { return hue.view().lights.filter(l => (l.room && l.room.toLowerCase() === room.toLowerCase()) || (!l.room && roomOf(l.name) === room) || H().lightRooms?.[l.id] === room); }
 function camRoom(c) { return H().cameraRooms?.[c.id] || roomOf(c.name); }
-const { LOOKS, lookOf } = require('./look');
+const { LOOKS, COLOURS, lookOf } = require('./look');
 const Layout = require('../hub/layout');
 function view(col = 'hub') {
   const h = H(), b = cams.view(), tvs = screens.view(), play = consoles.view(), w = weather.view(), pres = presence.view();
@@ -326,7 +326,8 @@ async function setupOp(a = {}) {
       for (const k of ['nightAt']) if (/^\d{1,2}:\d{2}$/.test(p[k] || '')) out[k] = p[k];
       if (['household', 'everything'].includes(p.view)) out.view = p.view;
       if (LOOKS.includes(p.look)) out.look = p.look;
-      for (const k of ['care', 'wave', 'magnetic']) if (typeof p[k] === 'boolean') out[k] = p[k];
+      if (COLOURS.includes(p.colour)) out.colour = p.colour;
+      for (const k of ['care', 'wave', 'ripple', 'magnetic']) if (typeof p[k] === 'boolean') out[k] = p[k];
       if (p.auto && typeof p.auto === 'object') out.auto = Object.fromEntries(Object.entries(p.auto).filter(([, v]) => typeof v === 'boolean'));
       if (Array.isArray(p.people)) out.people = h.people.map(o => { const x = p.people.find(y => y?.id === o.id); return x ? { ...o, name: clean(x.name, 24) || o.name, color: /^#[0-9a-f]{6}$/i.test(x.color) ? x.color : o.color, ip: /^[\d.]*$/.test(x.ip || '') ? (x.ip || '') : '' } : o; }); // by id; personAdd and personRemove change who is on the list
       if (Array.isArray(p.tvs)) out.tvs = h.tvs.map(o => { const x = p.tvs.find(y => y?.id === o.id); return x ? { ...o, name: clean(x.name, 30) || o.name, brand: screens.NAMES[x.brand] ? x.brand : screens.brandOf(o), room: clean(x.room, 30), ip: /^[\d.]*$/.test(x.ip || '') ? (x.ip || '') : '', jfDevice: clean(x.jfDevice, 40) } : o; }); // by id; tvAdd and tvRemove change which TVs are on the list

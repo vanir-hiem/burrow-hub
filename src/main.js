@@ -129,10 +129,12 @@ function refreshTray() {
 }
 
 app.whenReady().then(() => {
+  const fresh = !fs.existsSync(path.join(app.getPath('userData'), 'settings.json'));
   ctx = core.createApp({
     dir: app.getPath('userData'), defaults: DEFAULTS, cipher: core.electronCipher(safeStorage),
     transports: [(e) => { if (e.kind === 'say' || e.kind === 'problem') send('say', { msg: `${e.title}: ${e.message}`, actions: e.actions || [], at: Date.now() }); }],
   }).init();
+  if (fresh) ctx.config.save({ home: { look: 'glass' } }); // anyone who already has settings keeps their look
   ctx.errlog.watch(() => {});
   updater = core.createUpdater({
     repo: 'vanir-hiem/burrow-hub', version: require('../package.json').version, dir: app.getPath('userData'), asset: /^Burrow-Hub-Setup-[\d.]+\.exe$/, onError: logErr,

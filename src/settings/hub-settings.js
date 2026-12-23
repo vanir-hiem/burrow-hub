@@ -32,7 +32,7 @@
   const HOW = { email: 'email', sms: 'text', whatsapp: 'WhatsApp', voice: 'phone call', totp: 'authenticator app', push: 'Blink app' };
 
   function paint() {
-    if (v?.home) { BurrowUI.setSkin(v.home.look); BurrowUI.set({ wave: v.home.wave !== false, magnetic: v.home.magnetic !== false }); }
+    if (v?.home) { BurrowUI.setSkin(v.home.look); BurrowUI.set({ wave: v.home.wave !== false, ripple: v.home.ripple !== false, magnetic: v.home.magnetic !== false, colour: v.home.colour }); }
     if (!v) return; const h = v.home, a = h.auto || {};
     const people = h.people.map((p, i) => `<div class="form hp" data-i="${i}" style="grid-template-columns:110px 1fr 70px 1fr;margin-bottom:6px">
         <label>Name</label><input class="bu-field" data-f="name" value="${esc(p.name)}" maxlength="24"><label>Colour</label><input class="bu-field" data-f="color" type="color" value="${esc(p.color)}">
@@ -75,19 +75,25 @@
         <p class="muted small">${CONSOLES[newCo.type].help}</p>` : `<p class="muted small">The Hub has room for ${v.maxConsoles} consoles.</p>`;
     const b = v.blink || {}, rg = v.ring, ro = v.reolink, ne = v.nest;
     box.innerHTML = `
+      <div class="bu-card card"><h3>Look <small>this window and the TV screen</small></h3>
+        <div class="form">
+          <label for="hub-look">Skin</label>${sel('hub-look', Object.entries(BurrowUI.SKINS), h.look)}
+          <label for="hub-colour">Outline colour</label>${sel('hub-colour', [['#3ef0ff', 'Cyan'], ['#ff4fd8', 'Pink'], ['#ffb347', 'Amber'], ['#7dff6a', 'Lime'], ['#000000', 'Black']], h.colour)}
+        </div>
+        ${chk('hub-wave', h.wave !== false, 'Outline', 'In this window, around what you point at or tab to. The TV screen has none')}
+        ${chk('hub-ripple', h.ripple !== false, 'Wave animation', 'The outline ripples. Off keeps it still')}
+        ${chk('hub-magnetic', h.magnetic !== false, 'Magnetic pull', 'In this window, buttons lean toward the pointer a little')}
+      </div>
       <div class="bu-card card"><h3>Hub on the TV <small>${h.enabled ? (shows?.shown ? 'showing' : 'hidden') : 'off'}</small></h3>
         <p class="muted">A full-screen Burrow Hub window on the TV above your desk. It stays under your other windows and still takes clicks, and comes straight back after Win+D.</p>
         ${chk('hub-on', h.enabled, 'Show the Hub', 'Tray menu › Hide the Hub tucks it away for a while')}
         <div class="form" style="margin-top:8px">
           <label>Show it on</label>${sel('hub-disp', (shows?.list || []).map(d => [d.id, `${d.name} · ${d.size}`]), h.display || shows?.current)}
-          <label>Look</label>${sel('hub-look', Object.entries(BurrowUI.SKINS), h.look)}
           <label>Night dim</label><input class="bu-field" id="hub-night" type="time" value="${esc(h.nightAt || '00:30')}">
           <label>Who sees what</label>${sel('hub-view', [['household', 'Household view (server details on tap)'], ['everything', 'Everything']], h.view)}
           <label>Temperature</label>${sel('hub-units', [['f', '°F'], ['c', '°C']], h.weather?.units)}
         </div>
         ${chk('hub-care', h.care !== false, 'TV care', 'Shift a few pixels every 10 minutes, dim when nobody is home')}
-        ${chk('hub-wave', h.wave !== false, 'Wave outline', 'In this window, around what you point at or tab to. The TV screen stays still')}
-        ${chk('hub-magnetic', h.magnetic !== false, 'Magnetic pull', 'In this window, buttons lean toward the pointer a little')}
         <div class="label" style="margin-top:10px">Automations</div>
         ${chk('au-patioSun', a.patioSun !== false, 'Patio light follows the sun', 'On at sunset, off with Bedtime')}
         ${chk('au-lightsFollow', a.lightsFollow !== false, 'Lights follow the movie', 'After dark: 15% while a TV plays Jellyfin, 40% on pause')}
@@ -176,7 +182,9 @@
     if (id === 'hub-look') return save({ look: t.value });
     if (id === 'hub-units') return save({ weather: { units: t.value } });
     if (id === 'hub-care') return save({ care: t.checked });
+    if (id === 'hub-colour') return save({ colour: t.value });
     if (id === 'hub-wave') return save({ wave: t.checked });
+    if (id === 'hub-ripple') return save({ ripple: t.checked });
     if (id === 'hub-magnetic') return save({ magnetic: t.checked });
     if (id.startsWith('au-')) return save({ auto: { [id.slice(3)]: t.checked } });
     if (t.dataset.cam) return save({ cameraRooms: { ...v.home.cameraRooms, [t.dataset.cam]: t.value } });

@@ -2,6 +2,12 @@
 
 Each release's notes. The release workflow publishes the section that matches the version.
 
+## New in 0.11.0: Make it yours
+
+- **A Look card in Settings.** Skin, outline, wave animation, magnetic pull and, new here, the outline's colour, all in one place.
+- **The outline and its wave are separate now.** Turn off Wave animation to keep a still outline.
+- **A new install opens in Glass.** Already have it? Your look stays as it is.
+
 ## New in 0.10.0: Arrange your Hub
 
 - **Move and resize the panels.** Press Arrange at the top right of the Hub, drag a panel to its new place and drag an edge to resize it. The others make room.
