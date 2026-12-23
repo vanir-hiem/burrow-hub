@@ -15,7 +15,7 @@ Each cell is `yes` (allowed), `pin` (asks the phone PIN every time) or `no`.
 | `lights` | lights, rooms, all off, Hue scenes | yes | yes | yes |
 | `scenes` | Movie, Raid, Bedtime | yes | yes | yes |
 | `leaving` | the Leaving scene | pin | pin | no |
-| `media` | TV and PS4 power, input, play | yes | yes | yes |
+| `media` | TV and console power, input, play | yes | yes | yes |
 | `snap` | a fresh camera picture | yes | yes | no |
 | `arm` | arm or disarm cameras | pin | pin | no |
 | `alarm` | set the Ring alarm to off, home or away | pin | pin | no |

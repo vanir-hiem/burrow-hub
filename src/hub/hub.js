@@ -88,7 +88,7 @@ function rooms(v) {
     if (r.bridge) c.push([hue.ok ? 'ok' : 'bad', 'Hue bridge']);
     if (r.pc) c.push(['ok', 'Homebase PC']);
     for (const t of r.tvs) { const tv = (v.tvs || []).find(x => x.id === t.id); c.push([t.power === 'on' ? 'ok' : '', `${t.brand} TV · ${t.power === 'setup' ? 'not set up' : t.power === 'on' ? (tv?.playing ? 'Jellyfin' : tv?.app || tv?.inputTitle || 'on') : t.power === 'unknown' ? 'not answering' : 'standby'}`]); }
-    if (r.ps4) c.push([r.ps4.power === 'on' ? 'ok' : '', `PS4 · ${r.ps4.power === 'on' ? (r.ps4.game || 'on') : r.ps4.power === 'rest' ? 'rest' : 'off'}`]);
+    for (const g of r.consoles || []) c.push([g.power === 'on' || g.power === 'wifi' ? 'ok' : '', `${g.name} · ${(g.power === 'on' && g.game) || GAME[g.power][0].toLowerCase() + GAME[g.power].slice(1)}`]);
     for (const cam of r.cameras) { const m = cam.lastMotion && Date.now() - cam.lastMotion < 3600e3; c.push([m ? 'bad' : cam.armed ? 'ok' : '', `${/window/i.test(cam.name) ? 'Window camera' : 'Camera'} · ${m ? `motion ${tm(cam.lastMotion)}` : armedText(cam).toLowerCase()}`]); }
     const lights = r.lights.map(l => lightRow(l, r.name === 'Patio' && v.weather?.today?.sunset ? `On at sunset ${tm(v.weather.today.sunset)} · off at Bedtime` : '')).join('');
     const sw = r.lights.length ? `<div class="sw" data-room="${esc(r.name)}">${SWATCH.map(([k, f]) => `<img src="${IMG(f)}" data-color="${k}" title="${k}">`).join('')}<span>colour</span></div>` : '';
@@ -116,6 +116,7 @@ function cameras(v) {
     <div class="cams ${list.length === 3 ? 'three' : list.length > 4 ? 'six' : ''}">${list.slice(0, 6).map(tile).join('')}</div>
     <div class="bu-row ev"><span class="bu-title">Today</span>${ev}<span class="muted">Battery cameras only take a new picture when you tap.</span></div></div>`;
 }
+const GAME = { on: 'On', rest: 'Rest', off: 'Off', wifi: 'On the Wi-Fi', away: 'Not on the Wi-Fi', unknown: 'Not answering' };
 function screens(v) {
   const tvs = (v.tvs || []).map(t => {
     const on = t.power === 'on', setup = t.power === 'setup', cls = setup ? 'setup off' : on ? 'on' : 'off';
@@ -127,17 +128,19 @@ function screens(v) {
     return `<div class="bu-row dev ${cls}"><div class="dh"><span class="pw" data-tvpower="${esc(t.id)}" data-on="${on ? 1 : 0}">⏻</span><div><b class="bu-title">${esc(t.name)}</b><small>${esc(state)}</small></div><span class="dsub">${esc(t.brandName)} · ${esc((t.room || '').toLowerCase())}</span>${vol != null || t.steps ? `<div class="vol">${IC('volume-2', 18)}<button class="bu-btn2 s" data-vol="-2" data-tv="${esc(t.id)}">–</button>${vol != null ? `<div class="bu-meter lb"><i style="width:${Math.min(100, vol * 1.6)}%"></i></div>` : ''}<button class="bu-btn2 s" data-vol="+2" data-tv="${esc(t.id)}">+</button>${vol != null ? `<span>${t.mute ? 'M' : vol}</span>` : ''}</div>` : ''}</div>
       <div class="pills tvp">${pills}</div></div>`;
   }).join('');
-  const p = v.ps4, ps4 = p ? (() => { const on = p.power === 'on', mins = p.today?.mins || 0;
-    const sub = `${on ? (p.game ? `Playing ${p.game}` : 'On') : p.power === 'rest' ? 'Rest' : p.power === 'off' ? 'Off' : 'Not answering'}${mins ? ` · ${dur(mins)} today` : ''} · ${(p.room || '').toLowerCase()}`;
-    return `<div class="bu-row dev ${on ? 'on' : 'off'}"><div class="dh"><span class="pw" data-ps4="${on ? 'rest' : 'wake'}">⏻</span><div><b class="bu-title">PS4</b><small>${esc(sub)}</small></div><span class="dsub">${PAD}</span></div>
-      <div class="pills">${p.paired ? `<button class="bu-chip pill" data-ps4="wake">Wake</button><button class="bu-chip pill" data-ps4="rest">Rest mode</button>` : '<span class="muted" style="font-size:13px">Pair it in Settings › Hub to wake it and put it to rest.</span>'}</div></div>`; })() : '';
+  const play = v.consoles || [], games = play.map(g => { const on = g.power === 'on', here = on || g.power === 'wifi', off = g.type === 'xbox' ? 'Turn off' : 'Rest mode', wait = busy[`co${g.id}`] ? 'disabled' : '';
+    const state = `${on && g.game ? `Playing ${g.game}` : GAME[g.power]}${g.mins ? ` · ${dur(g.mins)} today` : ''} · ${(g.room || '').toLowerCase()}`;
+    const btn = (what, label) => `<button class="bu-chip pill" data-console="${esc(g.id)}" data-do="${what}" ${wait}>${label}</button>`;
+    const note = g.can ? '' : g.needsPairing ? 'Pair it in Settings › Hub to wake it and put it to rest.' : g.type === 'xbox' ? 'Turn it on by hand once, so the Hub can get to know it.' : '';
+    return `<div class="bu-row dev ${here ? 'on' : 'off'}"><div class="dh">${g.can ? `<button class="pw" data-console="${esc(g.id)}" data-do="${on ? 'rest' : 'wake'}" aria-label="${esc(`${on ? off : 'Wake'}: ${g.name}`)}" ${wait}>⏻</button>` : `<span class="pw still">${PAD}</span>`}<div><b class="bu-title">${esc(g.name)}</b><small>${esc(state)}</small></div><span class="dsub">${g.name === g.typeName ? '' : esc(g.typeName)}</span></div>
+      ${g.can && play.length === 1 ? `<div class="pills">${btn('wake', 'Wake')}${btn('rest', off)}</div>` : note ? `<div class="pills"><span class="muted" style="font-size:13px">${note}</span></div>` : ''}</div>`; }).join('');
   const playing = (v.tvs || []).filter(t => t.playing), others = (v.jellyfin?.streams || []).filter(s => !playing.some(t => t.playing.title === s.title && t.playing.user === s.user));
   const np = playing.map(t => { const x = t.playing, pct = x.len ? Math.round(100 * x.pos / x.len) : 0;
     return `<div class="np"><div class="poster" ${x.poster ? `style="background-image:url('${esc(x.poster)}')"` : ''}>${x.poster ? '' : esc(x.title)}</div><div><b>${esc(x.title)}</b><small>${esc(x.user)} · ${esc(t.name)}${x.len ? ` · ${clock(x.pos)} / ${clock(x.len)}` : ''}</small><div class="bu-meter lb g"><i style="width:${pct}%"></i></div>
       <div class="pills"><button class="bu-chip pill" data-media="${esc(t.id)}" data-cmd="pause">${x.paused ? '▶ Play' : '⏸ Pause'}</button><button class="bu-chip pill" data-media="${esc(t.id)}" data-cmd="stop">■ Stop</button>${v.follow ? '<span class="bu-chip pill bu-ok">Lights follow ✓</span>' : ''}</div></div></div>`; }).join('');
   const rest = others.slice(0, 3).map(s => `<div class="np"><div><b>${esc(s.title)}</b><small>${esc(s.user)} · ${esc(s.device)}${s.paused ? ' · paused' : ''}</small></div></div>`).join('');
   const jf = `<div class="bu-row jf"><div class="ph"><span class="bu-title">Jellyfin now</span>${others.length && playing.length ? `<small>+${others.length} elsewhere</small>` : ''}<button class="bu-btn s" data-picks>Pick a movie…</button></div>${np}${playing.length ? '' : rest}${!np && !rest ? '<div class="empty">Nothing playing.</div>' : ''}</div>`;
-  return `<div class="bu-card col c3${(v.tvs || []).length > 2 ? ' many' : ''}"><div class="ph"><span class="bu-title">Screens</span><small>TVs, console and Jellyfin</small></div>${tvs}${ps4}${jf}</div>`;
+  return `<div class="bu-card col c3${(v.tvs || []).length > 2 || (v.tvs || []).length + play.length > 3 ? ' many' : ''}"><div class="ph"><span class="bu-title">Screens</span><small>TVs, consoles and Jellyfin</small></div>${tvs}${games}${jf}</div>`;
 }
 const clock = (m) => `${Math.floor(m / 60)}:${String(m % 60).padStart(2, '0')}`;
 function bottom(v) {
@@ -180,7 +183,7 @@ function sheetHtml(s) {
 }
 function night(v) {
   const w = v.weather || {}, d = new Date(), tmr = (v.calendar?.events || []).filter(e => e.start >= (v.calendar.start || 0) + 864e5).slice(0, 2), ppl = v.people || [];
-  const still = [...(v.tvs || []).filter(t => t.power === 'on').map(t => t.name), ...(v.ps4?.power === 'on' ? ['PS4'] : []), ...(v.rooms || []).flatMap(r => r.lights.filter(l => l.on).map(l => `${l.name} ${l.bri}%`))];
+  const still = [...(v.tvs || []).filter(t => t.power === 'on').map(t => t.name), ...(v.consoles || []).filter(c => c.power === 'on').map(c => c.name), ...(v.rooms || []).flatMap(r => r.lights.filter(l => l.on).map(l => `${l.name} ${l.bri}%`))];
   const cams = (v.cameras?.list || []).slice(0, 3).map(x => `<div class="cam"><div class="shot">${x.img ? `<img src="${esc(x.img)}">` : ''}<span class="camtag">${armedText(x).toLowerCase()}</span></div><div class="cf"><b>${esc(x.name)}</b><small>${x.lastMotion ? `motion ${tm(x.lastMotion)}` : 'quiet'}</small></div></div>`).join('');
   const s = sayLine && Date.now() - sayLine.at < 30 * 60e3 ? sayLine : null;
   return `<div class="night" data-wake><div class="nclock"><span class="bu-title">${tm(d).replace(/\s?[AP]M/i, '')}</span><small>${tm(d).replace(/^[\d:]+\s?/, '')}${v.bedtimeAt ? ' · Bedtime is on' : ''} · tap for the full Hub</small></div>
@@ -207,12 +210,12 @@ setInterval(render, 30e3); // the now line, "x min ago", timers
 // ---------- taps ----------
 function closeSheet() { document.activeElement?.blur?.(); sheet = null; window.hub.typing(false); render(); }
 document.addEventListener('click', async (e) => {
-  const t = e.target.closest('[data-scene],[data-dismiss],[data-alloff],[data-bri],[data-color],[data-light],[data-snap],[data-arm],[data-alarm],[data-tvpower],[data-input],[data-vol],[data-ps4],[data-media],[data-picks],[data-pick],[data-play],[data-closepicks],[data-recapdone],[data-health],[data-item],[data-cleardone],[data-chore],[data-timer],[data-addlist],[data-addchore],[data-save],[data-close],[data-yes],[data-panel],[data-say],[data-wake]');
+  const t = e.target.closest('[data-scene],[data-dismiss],[data-alloff],[data-bri],[data-color],[data-light],[data-snap],[data-arm],[data-alarm],[data-tvpower],[data-input],[data-vol],[data-console],[data-media],[data-picks],[data-pick],[data-play],[data-closepicks],[data-recapdone],[data-health],[data-item],[data-cleardone],[data-chore],[data-timer],[data-addlist],[data-addchore],[data-save],[data-close],[data-yes],[data-panel],[data-say],[data-wake]');
   if (!t) return; const d = t.dataset;
   if (d.wake !== undefined) { wakeUntil = Date.now() + 60e3; if (!e.target.closest('[data-scene]')) return render(); }
   if (d.scene) {
     const id = d.scene, r = await act({ op: 'scene', id }, 'sc' + id);
-    if (r?.confirm) { sheet = { kind: 'confirm', title: 'Leaving?', text: 'Turns off every light, every TV and the PS4, and arms the cameras.', yes: 'Leave', run: { op: 'scene', id, confirmed: true } }; render(); }
+    if (r?.confirm) { sheet = { kind: 'confirm', title: 'Leaving?', text: 'Turns off every light, every TV and console, and arms the cameras.', yes: 'Leave', run: { op: 'scene', id, confirmed: true } }; render(); }
     if (id === 'movie' && r?.ok && !(V.tvs || []).some(x => x.playing)) { pickOn = 1; act({ op: 'picks' }); }
     return;
   }
@@ -229,7 +232,7 @@ document.addEventListener('click', async (e) => {
   if (d.tvpower) return act({ op: 'tv', id: d.tvpower, power: d.on !== '1' }, 'tv' + d.tvpower);
   if (d.input) return act({ op: 'tv', id: d.tv, input: d.input }, 'tv' + d.tv);
   if (d.vol) return act({ op: 'tv', id: d.tv, volume: d.vol });
-  if (d.ps4) return act({ op: 'ps4', [d.ps4]: true }, 'ps4');
+  if (d.console) return act({ op: 'console', id: d.console, [d.do]: true }, `co${d.console}`);
   if (d.media) return act({ op: 'tvMedia', id: d.media, cmd: d.cmd });
   if (d.picks !== undefined) { pickOn = 1; V.picks = { ok: true, picks: [] }; render(); return act({ op: 'picks' }); }
   if (d.pick) { pickOn = +d.pick; return render(); }

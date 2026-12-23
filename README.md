@@ -11,7 +11,7 @@ allowed or blocked, goes in a 90-day activity log.
 | --- | --- |
 | **Built** | Dec 5 to Dec 8, 2026, as part of Burrow Buddy (0.19.0 Hub mode; 0.25.0 permissions and activity log) |
 | **Stack** | Electron 33, plain JavaScript, [burrow-core](https://github.com/vanir-hiem/burrow-core) for settings, encrypted keys and notifications, [burrow-ui](https://github.com/vanir-hiem/burrow-ui) for the look |
-| **Devices** | Philips Hue, Sony, Samsung, LG and Roku TVs (over the home network), PS4 (Second Screen protocol), Blink, Ring, Reolink and Google Nest cameras, the Ring alarm, Jellyfin, National Weather Service, calendars from Google, iCloud, Outlook and Proton (iCal links) |
+| **Devices** | Philips Hue, Sony, Samsung, LG and Roku TVs (over the home network), PS4 (Second Screen protocol), PS5 (Remote Play), Xbox One and Series X/S (SmartGlass), Switch and Switch 2 (on the Wi-Fi or not), Blink, Ring, Reolink and Google Nest cameras, the Ring alarm, Jellyfin, National Weather Service, calendars from Google, iCloud, Outlook and Proton (iCal links) |
 | **My role** | Product owner: requirements, every design decision, review and acceptance of every change. Built by directing Claude Code (see [How this was built](#how-this-was-built)). |
 
 ## The problem
@@ -21,7 +21,7 @@ one person knew how to drive them all, and handing someone your phone or an admi
 ## What it does
 - **Rooms**: every Hue light per room (tap to switch, drag for brightness, colour crystals), the TVs and console in that room, and whether the camera there is armed.
 - **Scenes**: Movie night (with a three-film picker), Raid night, Bedtime and Leaving.
-- **Screens**: TV power, input and volume, what the PS4 is playing and for how long today, and what Jellyfin is playing.
+- **Screens**: TV power, input and volume, which consoles are on, what a PS4 is playing and for how long today, and what Jellyfin is playing.
 - **Cameras**: Blink, Ring, Reolink and Nest together, with the last picture and today's motion. Battery cameras only take a new picture on tap. The Ring alarm can be set to off, home or away by those who are allowed to.
 - **Day view**: weather with National Weather Service warnings, and everyone's calendars, personal and shared, on one timeline.
 - **Home life**: a shared list, chores and timers, who's home, and a few automations (patio light follows the sun, lights dim with the movie, a 1 AM "still on" check, TV burn-in care).
@@ -53,7 +53,7 @@ and the result. Kept 90 days on the PC, with CSV export. It never stores camera 
 (addresses are blanked before a row is written).
 
 ## Security
-- Device keys (Hue, TVs, PS4, cameras) are encrypted with the OS keychain through burrow-core and never written to settings, logs or exports. Blink and Ring passwords go only to Blink and Ring and are never saved; only the sign-in tokens are kept, encrypted. A Reolink password is kept encrypted and only sent to the device that showed the same certificate when it was added.
+- Device keys (Hue, TVs, consoles, cameras) are encrypted with the OS keychain through burrow-core and never written to settings, logs or exports. Blink and Ring passwords go only to Blink and Ring and are never saved; only the sign-in tokens are kept, encrypted. A Reolink password is kept encrypted and only sent to the device that showed the same certificate when it was added.
 - Device checks only read.
 - Updates come only from this repo's releases, only when you press Update, and are installed only if they match the published SHA-256.
 - The Hub window and the settings window each get a narrow bridge (Electron context isolation, no Node in the page, navigation and new windows blocked).
@@ -64,7 +64,7 @@ and the result. Kept 90 days on the PC, with CSV export. It never stores camera 
 flowchart LR
   subgraph PC["This PC (Electron main process)"]
     H[src/home<br/>devices, scenes,<br/>automations] --> P{perms.cell}
-    P -->|allowed| D[Hue · TVs · PS4 · cameras]
+    P -->|allowed| D[Hue · TVs · consoles · cameras]
     P -->|every action| A[(Activity log<br/>90 days)]
     C[burrow-core<br/>settings · encrypted keys] --> H
   end
