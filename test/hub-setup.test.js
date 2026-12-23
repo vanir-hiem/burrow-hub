@@ -1,0 +1,84 @@
+'use strict';
+// Settings › Hub: picking a town really saves it, failures are reported as failures, and Blink codes can be sent again.
+const test = require('node:test');
+const assert = require('node:assert/strict');
+globalThis.setInterval = () => 0; // the Hub's pollers would keep the test running
+
+const reply = (status, body = {}, headers = {}) => new Response(status === 204 ? null : typeof body === 'string' ? body : JSON.stringify(body), { status, headers });
+let blinkReply = () => reply(500), sent = [];
+globalThis.fetch = async (url, o = {}) => {
+  url = String(url);
+  if (url.includes('geocoding-api')) {
+    const q = new URL(url).searchParams.get('name');
+    return reply(200, q === 'Dallas' ? { results: [{ name: 'Dallas', admin1: 'Texas', country_code: 'US', latitude: 32.78, longitude: -96.8 }, { name: 'Dallas', admin1: 'Oregon', country_code: 'US', latitude: 44.9, longitude: -123.3 }] } : {});
+  }
+  if (url.includes('/oauth/v2/authorize')) return reply(200, '');
+  if (url.endsWith('/oauth/v2/signin') && o.method !== 'POST') return reply(200, '<script id="oauth-args">{"csrf-token":"tok"}</script>');
+  if (url.includes('api.oauth.blink.com')) { sent.push({ url, body: String(o.body || ''), headers: o.headers }); return blinkReply(url, o); }
+  throw new Error('offline');
+};
+
+const home = require('../src/home');
+const merge = (a, b) => { const out = { ...a }; for (const [k, v] of Object.entries(b)) out[k] = v && typeof v === 'object' && !Array.isArray(v) ? merge(a?.[k] || {}, v) : v; return out; };
+let cfg = { home: { enabled: false, people: [{ id: 'a', name: 'A', color: '#e0a35a', ip: '' }], tvs: [], ps4: { ip: '' }, hue: { ip: '' }, rooms: ['Living room'], cameraRooms: {}, weather: { place: null, units: 'f', alerts: true } } };
+const secrets = {}, mem = {};
+let pushes = 0;
+home.init({
+  config: { get: () => cfg, save: (p) => { cfg = merge(cfg, p); }, secret: (k) => secrets[k] || '', setSecrets: (p) => { for (const [k, v] of Object.entries(p)) { if (v == null) delete secrets[k]; else secrets[k] = v; } } },
+  store: { get: (k, d) => (k in mem ? mem[k] : d), set: (k, v) => { mem[k] = v; }, log: () => {} }, notify: {}, latest: {}, toHub: () => { pushes++; }, skin: () => 'classic', say: () => {},
+});
+const settle = () => new Promise(r => setTimeout(r, 250));
+
+test('weather: the town you pick is saved, even though the search box is empty by then', async () => {
+  assert.equal((await home.setup({ op: 'place', q: 'Dallas, TX' })).places.length, 2);
+  const r = await home.setup({ op: 'place', q: undefined, pick: 1 });
+  assert.equal(r.ok, true);
+  assert.equal(cfg.home.weather.place.name, 'Dallas, Oregon, US');
+});
+test('weather: picking something that was never found says so', async () => {
+  assert.equal((await home.setup({ op: 'place', pick: 9 })).ok, false);
+});
+test('a saved setting reaches the Hub screen straight away', async () => {
+  await settle(); const before = pushes;
+  await home.setup({ op: 'save', patch: { view: 'everything' } }); await settle();
+  assert.ok(pushes > before);
+});
+
+const SIGNIN = { op: 'blinkSignIn', email: 'me@example.com', password: 'x' };
+test('blink: a refused sign-in is reported as a failure', async () => {
+  blinkReply = () => reply(401, { error_cause: 'invalid_user_credentials' });
+  const r = await home.setup(SIGNIN);
+  assert.equal(r.ok, false); assert.match(r.msg, /email and password/);
+});
+test('blink: says where the code went, waits its turn, then sends again, and can switch to email', async () => {
+  blinkReply = () => reply(412, { tsv_state: 'whatsapp', phone: '+15551234567', tsv_methods: ['whatsapp', 'email'], next_time_in_secs: 30 });
+  let r = await home.setup(SIGNIN);
+  assert.equal(r.ok, true); assert.match(r.msg, /WhatsApp/); assert.equal(r.blink.code.to, '•••67'); assert.deepEqual(r.blink.code.methods, ['whatsapp', 'email']);
+  sent = []; r = await home.setup({ op: 'blinkResend' });
+  assert.equal(r.ok, false); assert.equal(sent.length, 0, 'asking too soon never reaches Blink'); assert.match(r.msg, /seconds/);
+  blinkReply = () => reply(200, { tsv_state: 'email', email: 'someone@example.com', next_time_in_secs: 0 });
+  r = await home.setup({ op: 'blinkResend', method: 'email' });
+  assert.equal(r.ok, true, 'another way does not wait for the first one'); assert.equal(r.blink.code.how, 'email');
+});
+test('blink: going back forgets the waiting code but stays the same phone to Blink', async () => {
+  const hw = JSON.parse(secrets.blinkAuth).hw; assert.match(hw, /^[0-9A-F-]{36}$/);
+  const r = await home.setup({ op: 'blinkCancel' });
+  assert.equal(r.blink.need2fa, false); assert.equal(r.blink.code, null);
+  blinkReply = () => reply(412, { tsv_state: 'sms', phone: '5551230000', tsv_methods: ['sms', 'email'], next_time_in_secs: 0 });
+  await home.setup(SIGNIN); assert.equal(JSON.parse(secrets.blinkAuth).hw, hw);
+  sent = []; blinkReply = () => reply(412, { tsv_state: 'sms', phone: '5551230000', next_time_in_secs: 0 });
+  assert.equal((await home.setup({ op: 'blinkResend' })).ok, true);
+  assert.ok(sent[0].url.endsWith('/2fa/resend')); assert.match(sent[0].body, /tsv_method=sms/);
+  sent = []; blinkReply = () => reply(200, { tsv_state: 'email', email: 'someone@example.com', next_time_in_secs: 0 });
+  const e = await home.setup({ op: 'blinkResend', method: 'email' });
+  assert.equal(e.ok, true); assert.ok(sent[0].url.endsWith('/2fa/select')); assert.equal(sent[0].headers['CSRF-Token'], 'tok'); assert.equal(e.blink.code.to, 's•••@example.com');
+  assert.equal((await home.setup({ op: 'blinkResend', method: 'pigeon' })).ok, false);
+});
+test('blink: a wrong code keeps the code box, and too many tries says to wait', async () => {
+  blinkReply = () => reply(401, { error_cause: 'invalid_otp' });
+  let r = await home.setup({ op: 'blink2fa', code: '000000' });
+  assert.equal(r.ok, false); assert.equal(r.blink.need2fa, true);
+  blinkReply = () => reply(429, { error_cause: '2fa_rate_limit_exceeded', next_time_in_secs: 600 });
+  r = await home.setup({ op: 'blinkResend' });
+  assert.equal(r.ok, false); assert.match(r.msg, /10 minutes/);
+});

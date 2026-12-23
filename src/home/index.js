@@ -277,7 +277,7 @@ async function run(a, from, col) {
   return { ok: false, msg: 'Unknown Hub action.' };
 }
 // Settings › Hub
-const SETUP_LOG = { save: 'Settings', tvKey: 'TV key', huePair: 'Hue pairing', hueForget: 'Hue forgotten', blinkSignIn: 'Blink sign-in', blink2fa: 'Blink code', blinkOut: 'Blink signed out', ps4Pair: 'PS4 pairing', ps4Pin: 'PS4 code', ps4Forget: 'PS4 forgotten', place: 'Weather place', calUrl: 'Calendar link', perm: 'Who can do what', proofReset: 'New proof run', proofMinutes: 'Minutes saved', proofCheck: 'Device check' };
+const SETUP_LOG = { save: 'Settings', tvKey: 'TV key', huePair: 'Hue pairing', hueForget: 'Hue forgotten', blinkSignIn: 'Blink sign-in', blink2fa: 'Blink code', blinkResend: 'Blink code sent again', blinkOut: 'Blink signed out', ps4Pair: 'PS4 pairing', ps4Pin: 'PS4 code', ps4Forget: 'PS4 forgotten', place: 'Weather place', calUrl: 'Calendar link', perm: 'Who can do what', proofReset: 'New proof run', proofMinutes: 'Minutes saved', proofCheck: 'Device check' };
 function setupLine(a) {
   if (a.op === 'save') { const k = Object.keys(a.patch || {}); return k.length ? `changed ${k.slice(0, 4).join(', ')}` : ''; }
   if (a.op === 'perm') return `${nameOfCol(a.col)} · ${perms.nameOf(a.action)} → ${{ yes: 'allowed', pin: 'needs PIN', no: 'not allowed' }[a.v] || a.v}`;
@@ -291,6 +291,8 @@ async function setup(a = {}) {
   if (SETUP_LOG[a.op] && !(a.op === 'place' && a.pick == null)) audit.record({ who: owner(), whoName: nameOfCol(owner()), from: 'Panel', action: SETUP_LOG[a.op], on: setupLine(a), result: r && r.ok === false ? 'failed' : 'done', note: r && r.ok === false ? r.msg : '' });
   return r;
 }
+const done = (r) => ({ ...setupView(), ...r }); // the page after the action, with the action's own ok and msg on top
+let towns = []; // what the last town search found; a pick is one of these
 async function setupOp(a = {}) {
   const h = H(), S = ctx.config;
   switch (a.op) {
@@ -315,23 +317,32 @@ async function setupOp(a = {}) {
       if (p.weather) out.weather = { units: p.weather.units === 'c' ? 'c' : 'f', alerts: p.weather.alerts !== false, place: h.weather.place };
       S.save({ home: out });
       if (Array.isArray(p.tvs) || p.ps4 || p.people) restart();
-      ctx.onEnabled?.(); return { ok: true, ...setupView() }; }
-    case 'tvKey': { const tv = h.tvs.find(t => t.id === a.id); if (!tv) return { ok: false }; S.setSecrets({ [`sonyPsk:${tv.id}`]: clean(a.key, 64) || null }); const r = await sony.test(tv); sony.refresh().then(push); return { ...r, ...setupView() }; }
+      if (p.weather) weather.refresh().then(push);
+      ctx.onEnabled?.(); push(); return done({ ok: true }); }
+    case 'tvKey': { const tv = h.tvs.find(t => t.id === a.id); if (!tv) return { ok: false }; S.setSecrets({ [`sonyPsk:${tv.id}`]: clean(a.key, 64) || null }); const r = await sony.test(tv); sony.refresh().then(push); return done(r); }
     case 'tvTest': { const tv = h.tvs.find(t => t.id === a.id); return tv ? sony.test(tv) : { ok: false }; }
     case 'hueFind': return { ok: true, bridges: await hue.discover() };
     case 'huePair': { const ip = String(a.ip || h.hue.ip || '').trim(); if (!/^\d{1,3}(\.\d{1,3}){3}$/.test(ip)) return { ok: false, msg: 'Type the bridge address (like 192.168.1.40), or press Find.' };
       const r = await hue.pair(ip).catch(e => ({ ok: false, msg: `No Hue bridge at ${ip}: ${e.message}` })); if (!r.ok) return r;
-      S.save({ home: { hue: { ip, id: r.id } } }); S.setSecrets({ hueKey: r.key }); restart(); return { ok: true, msg: 'Hue bridge paired.', ...setupView() }; }
-    case 'hueForget': S.setSecrets({ hueKey: null }); S.save({ home: { hue: { ip: '', id: '' } } }); restart(); return { ok: true, ...setupView() };
-    case 'blinkSignIn': { const r = await blink.signIn(String(a.email || '').trim(), String(a.password || '')); return { ...r, ...setupView() }; }
-    case 'blink2fa': { const r = await blink.verify(a.code); push(); return { ...r, ...setupView() }; }
-    case 'blinkOut': blink.signOut(); return { ok: true, ...setupView() };
-    case 'ps4Pair': return { ...(await ps4.pairStart()), ...setupView() };
-    case 'ps4Pin': return { ...(await ps4.pairPin(a.pin)), ...setupView() };
-    case 'ps4Forget': return { ...ps4.forget(), ...setupView() };
-    case 'place': { const list = await weather.geocode(a.q).catch(() => []); if (a.pick != null && list[a.pick]) { S.save({ home: { weather: { ...h.weather, place: list[a.pick] } } }); weather.refresh().then(push); return { ok: true, ...setupView() }; } return { ok: true, places: list }; }
+      S.save({ home: { hue: { ip, id: r.id } } }); S.setSecrets({ hueKey: r.key }); restart(); return done({ ok: true, msg: 'Hue bridge paired.' }); }
+    case 'hueForget': S.setSecrets({ hueKey: null }); S.save({ home: { hue: { ip: '', id: '' } } }); restart(); return done({ ok: true });
+    case 'blinkSignIn': { const r = await blink.signIn(String(a.email || '').trim(), String(a.password || '')); return done(r); }
+    case 'blink2fa': { const r = await blink.verify(a.code); push(); return done(r); }
+    case 'blinkResend': { const r = await blink.resend(a.method ? String(a.method) : null); return done(r); }
+    case 'blinkCancel': return done(blink.cancel());
+    case 'blinkOut': blink.signOut(); return done({ ok: true });
+    case 'ps4Pair': return done(await ps4.pairStart());
+    case 'ps4Pin': return done(await ps4.pairPin(a.pin));
+    case 'ps4Forget': return done(ps4.forget());
+    case 'place': {
+      if (a.pick != null) {
+        const place = towns[a.pick]; if (!place) return done({ ok: false, msg: 'Search for your town again.' });
+        S.save({ home: { weather: { ...h.weather, place } } }); await weather.refresh(); push();
+        return done({ ok: true, msg: weather.view().error || `Weather is set to ${place.name}.` });
+      }
+      try { towns = await weather.geocode(a.q); return { ok: true, places: towns }; } catch { return { ok: false, msg: 'Couldn\'t reach the weather service. Try again.' }; } }
     case 'calUrl': { const p = h.people.find(x => x.id === a.who); if (!p) return { ok: false }; const u = String(a.url || '').trim(); if (u && !/^(https|webcal):\/\/\S+$/i.test(u)) return { ok: false, msg: 'Paste the address that starts with https://calendar.google.com/…' };
-      S.setSecrets({ [`calUrl:${p.id}`]: u || null }); calendar.clear(p.id); await refreshCal(); push(); return { ok: true, msg: cal.errors.find(e => e.startsWith(p.name)) || (u ? `${p.name}'s calendar added.` : 'Removed.'), ...setupView() }; }
+      S.setSecrets({ [`calUrl:${p.id}`]: u || null }); calendar.clear(p.id); await refreshCal(); push(); return done({ ok: true, msg: cal.errors.find(e => e.startsWith(p.name)) || (u ? `${p.name}'s calendar added.` : 'Removed.') }); }
     case 'presenceScan': { const t = await presence.arpTable().catch(() => new Map()); return { ok: true, devices: [...t].map(([mac, ip]) => ({ mac, ip })).slice(0, 60) }; }
   }
   return setupView();
