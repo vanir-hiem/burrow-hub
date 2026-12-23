@@ -7,6 +7,8 @@ const hue = require('./hue');
 const screens = require('./tvs');
 const ps4 = require('./ps4');
 const blink = require('./blink');
+const cams = require('./cams'); // every camera brand as one list
+const { ring, reolink, nest } = { ring: cams.ALL.Ring, reolink: cams.ALL.Reolink, nest: cams.ALL.Nest };
 const tvfind = require('./tvfind');
 const weather = require('./weather');
 const calendar = require('./calendar');
@@ -28,7 +30,7 @@ function lightsIn(room) { return hue.view().lights.filter(l => (l.room && l.room
 function camRoom(c) { return H().cameraRooms?.[c.id] || roomOf(c.name); }
 const { LOOKS, lookOf } = require('./look');
 function view(col = 'hub') {
-  const h = H(), b = blink.view(), tvs = screens.view(), p = ps4.view(), w = weather.view(), pres = presence.view();
+  const h = H(), b = cams.view(), tvs = screens.view(), p = ps4.view(), w = weather.view(), pres = presence.view();
   const people = h.people.map(x => ({ id: x.id, name: x.name, color: x.color, home: pres[x.id]?.home ?? null, since: pres[x.id]?.since || null, tracked: !!pres[x.id]?.tracked }));
   const rooms = h.rooms.map(r => ({ name: r, lights: lightsIn(r).map(l => ({ id: l.id, name: l.name, on: l.on, bri: l.bri, color: !!l.color, xy: l.xy, mirek: l.mirek })),
     tvs: h.tvs.filter(t => t.room === r).map(t => ({ id: t.id, name: t.name, brand: screens.NAMES[screens.brandOf(t)], power: t.ip ? (tvs.find(x => x.id === t.id)?.power || 'unknown') : 'setup' })), ps4: h.ps4.room === r && h.ps4.ip ? { power: p.power, game: p.game } : null,
@@ -41,7 +43,7 @@ function view(col = 'hub') {
     weather: w.ok ? { now: w.now, today: w.today, tomorrow: w.tomorrow, hours: w.hours.filter((_, i) => i % 2 === 0).slice(0, 4), coming: w.coming, place: w.place } : { error: w.error, place: w.place },
     alerts: (w.alerts || []).filter(a => !(H().dismissed || []).includes(a.id)),
     calendar: { start: cal.start, events: [...cal.events, ...clanEvents()].sort((a, b) => a.start - b.start), errors: cal.errors },
-    cameras: { signedIn: b.signedIn, ok: b.ok, error: b.error, armed: b.armed, list: b.cameras.map(c => ({ ...c, room: camRoom(c) })), events: b.events.filter(e => e.at > t0.getTime()).slice(0, 8) },
+    cameras: { signedIn: b.signedIn, ok: b.ok, error: b.error, brands: b.brands, armed: b.armed, alarms: b.alarms, list: b.cameras.map(c => ({ ...c, room: camRoom(c) })), events: b.events.filter(e => e.at > t0.getTime()).slice(0, 8) },
     tvs: h.tvs.map(t => ({ id: t.id, name: t.name, room: t.room, brandName: screens.NAMES[screens.brandOf(t)], power: t.ip ? 'unknown' : 'setup', ...(tvs.find(x => x.id === t.id) || {}), playing: nowTv[t.id] || null })), ps4: h.ps4.ip ? { ...p, room: h.ps4.room } : null,
     hue: { ok: hue.view().ok, error: hue.view().error, paired: !!ctx.config.secret('hueKey'), scenes: hue.view().scenes.slice(0, 30) },
     jellyfin: { streams: (ctx.latest.media?.nowPlaying || []).map(s => ({ user: s.user, title: s.title, device: s.device, paused: s.paused })) },
@@ -74,8 +76,8 @@ function clanEvents() {
   return out;
 }
 function buddyLine() {
-  const v = blink.view(), last = v.events[0], parts = [];
-  if (last && Date.now() - last.at < 30 * 60e3) parts.push(`${last.camera} motion ${Math.round((Date.now() - last.at) / 60e3)} min ago, tap the tile for a fresh look.`);
+  const v = cams.view(), last = v.events[0], parts = [];
+  if (last && Date.now() - last.at < 30 * 60e3) parts.push(`${last.camera} ${last.ding ? 'doorbell' : 'motion'} ${Math.round((Date.now() - last.at) / 60e3)} min ago, tap the tile for a fresh look.`);
   const ready = timersView().filter(t => t.left != null && t.left <= 15 * 60e3);
   if (ready.length) parts.push(`${ready[0].name} ${ready[0].left <= 0 ? 'is done' : `done in ${Math.max(1, Math.round(ready[0].left / 60e3))} min`}.`);
   const a = (weather.view().alerts || [])[0]; if (a) parts.push(`${a.event.replace(/ (Warning|Watch|Advisory)$/i, '')} tonight.`);
@@ -192,10 +194,10 @@ async function tvMedia() {
 function arrived(who, awayMs) {
   if ((H().auto || {}).welcome === false || awayMs < 45 * 60e3) return;
   const p = H().people.find(x => x.id === who), since = Date.now() - awayMs, lines = [];
-  const ev = blink.view().events.filter(e => e.at >= since), byCam = {};
+  const ev = cams.view().events.filter(e => e.at >= since), byCam = {};
   for (const e of ev) (byCam[e.camera] = byCam[e.camera] || []).push(e.at);
   const t = (x) => new Date(x).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' });
-  if (blink.view().signedIn) lines.push({ k: 'cam', text: ev.length ? Object.entries(byCam).map(([c, ts]) => `${c}: ${ts.length} motion${ts.length > 1 ? 's' : ''} (${ts.slice(0, 3).reverse().map(t).join(', ')})`).join('. ') + '.' : 'Cameras: quiet the whole time.' });
+  if (cams.view().signedIn) lines.push({ k: 'cam', text: ev.length ? Object.entries(byCam).map(([c, ts]) => `${c}: ${ts.length} motion${ts.length > 1 ? 's' : ''} (${ts.slice(0, 3).reverse().map(t).join(', ')})`).join('. ') + '.' : 'Cameras: quiet the whole time.' });
   const log = ctx.store.readLog ? ctx.store.readLog(since) : [];
   const newItems = log.filter(e => e.type === 'newitems').flatMap(e => [...(e.movieNames || []), ...(e.shows || [])]);
   if (newItems.length) lines.push({ k: 'new', text: `New on Jellyfin: ${[...new Set(newItems)].slice(0, 4).join(', ')}.` });
@@ -214,7 +216,7 @@ function arrived(who, awayMs) {
 const owner = () => H().people?.[0]?.id || 'owner';
 const nameOfCol = (col) => (col === 'hub' ? 'Hub screen' : col === 'auto' ? 'Automation' : H().people.find(p => p.id === col)?.name || col);
 function autoLog(action, on, result = 'done', note = '') { audit.record({ who: 'auto', whoName: 'Automation', from: 'Automation', action, on, result, note }); }
-const OPNAME = { light: 'Light', room: 'Room lights', allOff: 'All lights off', hueScene: 'Hue scene', scene: 'Scene', tv: 'TV', tvMedia: 'TV playback', ps4: 'PS4', play: 'Play a movie', picks: 'Movie picks', closePicks: 'Movie picks closed', snap: 'Camera snapshot', arm: 'Cameras', list: 'Shared list', chore: 'Chore', timer: 'Timer' };
+const OPNAME = { light: 'Light', room: 'Room lights', allOff: 'All lights off', hueScene: 'Hue scene', scene: 'Scene', tv: 'TV', tvMedia: 'TV playback', ps4: 'PS4', play: 'Play a movie', picks: 'Movie picks', closePicks: 'Movie picks closed', snap: 'Camera snapshot', arm: 'Cameras', alarm: 'Ring alarm', list: 'Shared list', chore: 'Chore', timer: 'Timer' };
 function describe(a) {
   const h = H(), light = () => hue.view().lights.find(l => l.id === String(a.id))?.name || 'a light', tv = () => h.tvs.find(t => t.id === a.id)?.name || 'a TV';
   switch (a.op) {
@@ -224,8 +226,9 @@ function describe(a) {
     case 'tv': return `${tv()}${a.power === true ? ' on' : a.power === false ? ' off' : a.input ? ` → ${a.input}` : a.volume != null ? ' volume' : ''}`;
     case 'tvMedia': return `${tv()} ${a.cmd === 'stop' ? 'stop' : 'play/pause'}`;
     case 'ps4': return a.wake ? 'wake' : a.rest ? 'rest' : 'start a game';
-    case 'snap': return blink.view().cameras.find(c => String(c.id) === String(a.id))?.name || 'a camera';
+    case 'snap': return cams.view().cameras.find(c => String(c.id) === String(a.id))?.name || 'a camera';
     case 'arm': return a.on ? 'arm' : 'disarm';
+    case 'alarm': return `${ring.view().alarms.find(x => x.id === a.id)?.name || ''} ${{ off: 'off', home: 'home', away: 'away' }[a.mode] || ''}`.trim();
     case 'list': case 'chore': return a.add ? `add "${String(a.add).slice(0, 40)}"` : a.toggle ? 'tick' : a.remove ? 'remove' : a.clearDone ? 'clear done' : '';
     case 'timer': return a.add ? `${String(a.add).slice(0, 30)} ${a.mins} min` : a.stop ? 'stop' : '';
     case 'play': return `on ${(h.tvs.find(t => t.id === (a.tv || h.tvs[0]?.id)) || {}).name || 'a TV'}`;
@@ -259,8 +262,9 @@ async function run(a, from, col) {
     case 'tv': { const r = await screens.op(String(a.id), a); await tvMedia().catch(() => {}); push(); return r; }
     case 'tvMedia': { const tv = h.tvs.find(t => t.id === a.id); if (!tv) return { ok: false }; const r = await jf.command(tv, a.cmd === 'stop' ? 'Stop' : 'PlayPause').catch(e => ({ ok: false, msg: e.message })); setTimeout(() => tvMedia().then(push), 1500); return r; }
     case 'ps4': { const r = await ps4.op(a); push(); return r; }
-    case 'snap': return blink.snap(a.id).then(r => { push(); return r; });
+    case 'snap': return cams.snap(a.id).then(r => { push(); return r; });
     case 'arm': return blink.arm(!!a.on, a.net).then(r => { push(); return r; });
+    case 'alarm': return ring.setMode(String(a.id), String(a.mode)).then(r => { push(); return r; });
     case 'list': { const r = list(a); push(); return r; }
     case 'chore': { const r = chores(a); push(); return r; }
     case 'timer': { const r = timers(a); push(); return r; }
@@ -276,13 +280,14 @@ async function run(a, from, col) {
   return { ok: false, msg: 'Unknown Hub action.' };
 }
 // Settings › Hub
-const SETUP_LOG = { save: 'Settings', tvKey: 'TV key', tvAdd: 'TV added', tvRemove: 'TV removed', tvPair: 'TV pairing', huePair: 'Hue pairing', hueForget: 'Hue forgotten', blinkSignIn: 'Blink sign-in', blink2fa: 'Blink code', blinkResend: 'Blink code sent again', blinkOut: 'Blink signed out', ps4Pair: 'PS4 pairing', ps4Pin: 'PS4 code', ps4Forget: 'PS4 forgotten', place: 'Weather place', personAdd: 'Person added', personRemove: 'Person removed', calAdd: 'Calendar added', calSet: 'Calendar changed', calRemove: 'Calendar removed', perm: 'Who can do what', check: 'Device check' };
+const SETUP_LOG = { save: 'Settings', tvKey: 'TV key', tvAdd: 'TV added', tvRemove: 'TV removed', tvPair: 'TV pairing', huePair: 'Hue pairing', hueForget: 'Hue forgotten', blinkSignIn: 'Blink sign-in', blink2fa: 'Blink code', blinkResend: 'Blink code sent again', blinkOut: 'Blink signed out', ringSignIn: 'Ring sign-in', ring2fa: 'Ring code', ringOut: 'Ring signed out', reoAdd: 'Reolink added', reoRemove: 'Reolink removed', nestLink: 'Nest setup', nestCode: 'Nest connected', nestOut: 'Nest disconnected', ps4Pair: 'PS4 pairing', ps4Pin: 'PS4 code', ps4Forget: 'PS4 forgotten', place: 'Weather place', personAdd: 'Person added', personRemove: 'Person removed', calAdd: 'Calendar added', calSet: 'Calendar changed', calRemove: 'Calendar removed', perm: 'Who can do what', check: 'Device check' };
 function setupLine(a) {
   if (a.op === 'save') { const k = Object.keys(a.patch || {}); return k.length ? `changed ${k.slice(0, 4).join(', ')}` : ''; }
   if (a.op === 'perm') return `${nameOfCol(a.col)} · ${perms.nameOf(a.action)} → ${{ yes: 'allowed', pin: 'needs PIN', no: 'not allowed' }[a.v] || a.v}`;
   if (a.op === 'personAdd') return clean(a.name, 24);
   if (a.op === 'personRemove') return nameOfCol(a.id);
-  if (a.op === 'tvAdd') return clean(a.name, 30);
+  if (a.op === 'tvAdd' || a.op === 'reoAdd') return clean(a.name, 30);
+  if (a.op === 'reoRemove') return (H().reolink || []).find(x => x.id === a.id)?.name || '';
   if (['tvRemove', 'tvPair', 'tvKey'].includes(a.op)) return H().tvs.find(t => t.id === a.id)?.name || '';
   if (a.op === 'calAdd') return a.who === 'both' ? 'Shared' : nameOfCol(a.who);
   if (a.op === 'calSet' || a.op === 'calRemove') return calendars().find(c => c.id === a.id)?.name || '';
@@ -296,7 +301,7 @@ async function setup(a = {}) {
 }
 const done = (r) => ({ ...setupView(), ...r }); // the page after the action, with the action's own ok and msg on top
 let towns = []; // what the last town search found; a pick is one of these
-const MAX_PEOPLE = 6, MAX_CALENDARS = 12, MAX_TVS = 4, COLORS = ['#e0a35a', '#5fcf5f', '#e57373', '#4dd0c4', '#f0d060', '#f08fc0'];
+const MAX_PEOPLE = 6, MAX_CALENDARS = 12, MAX_TVS = 4, MAX_REOLINK = 6, COLORS = ['#e0a35a', '#5fcf5f', '#e57373', '#4dd0c4', '#f0d060', '#f08fc0'];
 // each calendar belongs to a person or to everyone ('both'). Before calendars had their own list, a person had one
 // link kept under their own id; those keep working as they are.
 function calendars() {
@@ -323,7 +328,7 @@ async function setupOp(a = {}) {
       for (const n of out.tvs || []) { const o = h.tvs.find(t => t.id === n.id), other = screens.brandOf(o) !== n.brand; if (other || o.ip !== n.ip) screens.forget(n.id, !other); } // another brand can't use the old key
       if (p.ps4) out.ps4 = { ip: /^[\d.]*$/.test(p.ps4.ip || '') ? (p.ps4.ip || '') : '', room: clean(p.ps4.room, 30) || 'Living room' };
       if (Array.isArray(p.rooms)) out.rooms = p.rooms.map(r => clean(r, 30)).filter(Boolean).slice(0, 8);
-      if (p.cameraRooms) out.cameraRooms = Object.fromEntries(Object.entries(p.cameraRooms).slice(0, 20).map(([k, v]) => [String(k), clean(v, 30)]));
+      if (p.cameraRooms) out.cameraRooms = Object.fromEntries(Object.entries(p.cameraRooms).slice(-60).map(([k, v]) => [String(k), clean(v, 30)]));
       if (p.weather) out.weather = { units: p.weather.units === 'c' ? 'c' : 'f', alerts: p.weather.alerts !== false, place: h.weather.place };
       S.save({ home: out });
       if (Array.isArray(p.tvs) || p.ps4 || p.people) restart();
@@ -354,6 +359,25 @@ async function setupOp(a = {}) {
     case 'blinkResend': { const r = await blink.resend(a.method ? String(a.method) : null); return done(r); }
     case 'blinkCancel': return done(blink.cancel());
     case 'blinkOut': blink.signOut(); return done({ ok: true });
+    case 'ringSignIn': { const r = await ring.signIn(String(a.email || '').trim(), String(a.password || '')); push(); return done(r); }
+    case 'ring2fa': { const r = await ring.verify(a.code); push(); return done(r); }
+    case 'ringCancel': return done(ring.cancel());
+    case 'ringOut': return done(ring.signOut());
+    case 'reoAdd': { const name = clean(a.name, 30), ip = String(a.ip || '').trim(), user = String(a.user || '').trim(), password = String(a.password || ''), list = h.reolink || [];
+      if (!name) return done({ ok: false, msg: 'Give it a name first.' });
+      if (!/^\d{1,3}(\.\d{1,3}){3}$/.test(ip)) return done({ ok: false, msg: 'Type its address (like 192.168.1.70). The Reolink app shows it under the camera\'s Settings › Network.' });
+      if (!user || !password) return done({ ok: false, msg: 'Type the user name and password you made for it in the Reolink app.' });
+      if (list.length >= MAX_REOLINK) return done({ ok: false, msg: `The Hub has room for ${MAX_REOLINK} of these.` });
+      if (list.some(x => x.ip === ip)) return done({ ok: false, msg: 'That one is already on the Hub.' });
+      const r = await reolink.probe(ip, user, password); if (!r.ok) return done(r);
+      const now = H().reolink || []; if (now.length >= MAX_REOLINK || now.some(x => x.ip === ip)) return done({ ok: false, msg: 'That one is already on the Hub.' });
+      const id = `r${rid()}`; S.setSecrets({ [`reoAuth:${id}`]: JSON.stringify({ user, password, print: r.print }) }); S.save({ home: { reolink: [...now, { id, name, ip }] } });
+      await reolink.refresh(); push(); return done({ ok: true, msg: `${name} added. ${r.count} camera${r.count === 1 ? '' : 's'} found.` }); }
+    case 'reoRemove': { const x = (h.reolink || []).find(y => y.id === a.id); if (!x) return done({ ok: false, msg: 'That one is already gone.' });
+      S.save({ home: { reolink: h.reolink.filter(y => y.id !== x.id) } }); reolink.drop(x); push(); return done({ ok: true, msg: `${x.name} removed.` }); }
+    case 'nestLink': { const { url, ...r } = nest.link(a); if (url) await require('electron').shell.openExternal(url); push(); return done(r); }
+    case 'nestCode': { const r = await nest.finish(a.address); push(); return done(r); }
+    case 'nestOut': return done(nest.signOut());
     case 'ps4Pair': return done(await ps4.pairStart());
     case 'ps4Pin': return done(await ps4.pairPin(a.pin));
     case 'ps4Forget': return done(ps4.forget());
@@ -417,6 +441,7 @@ async function hardwareCheck() {
   else items.push({ name: 'PS4', ok: null, note: 'no address yet' });
   if (blink.view().signedIn) { await blink.refresh().catch(() => {}); const v = blink.view(); items.push({ name: 'Blink signed in', ok: v.ok !== false, note: v.ok !== false ? `${v.cameras.length} camera${v.cameras.length === 1 ? '' : 's'}` : (v.error || 'sign in again') }); }
   else items.push({ name: 'Blink signed in', ok: null, note: 'not signed in yet' });
+  for (const [name, m] of Object.entries(cams.ALL)) if (m !== blink && m.view().signedIn) { await m.refresh().catch(() => {}); const v = m.view(); items.push({ name: `${name} cameras`, ok: v.ok, note: v.ok ? `${v.cameras.length} camera${v.cameras.length === 1 ? '' : 's'}` : v.error }); }
   const pres = presence.view();
   for (const p of h.people) items.push({ name: `${p.name}'s phone seen`, ok: pres[p.id]?.tracked ? pres[p.id].home !== null : null, note: !pres[p.id]?.tracked ? 'no phone address yet' : pres[p.id].home ? 'home' : pres[p.id].home === false ? 'out (or asleep)' : 'checking…' });
   return items;
@@ -424,7 +449,7 @@ async function hardwareCheck() {
 function setupView() {
   const h = H(), S = ctx.config;
   return { ok: true, home: { ...h, look: lookOf(h.look) }, hue: { paired: !!S.secret('hueKey'), ok: hue.view().ok, error: hue.view().error, lights: hue.view().lights.map(l => ({ id: l.id, name: l.name, room: l.room })) },
-    tvs: screens.view(), ps4: ps4.view(), blink: { ...blink.view(), cameras: blink.view().cameras.map(({ img, ...c }) => ({ ...c, room: camRoom(c) })) }, weather: { place: h.weather.place, ok: weather.view().ok, error: weather.view().error },
+    tvs: screens.view(), ps4: ps4.view(), ...Object.fromEntries(Object.entries({ blink, ring, reolink, nest }).map(([k, m]) => { const x = m.view(); return [k, { ...x, cameras: x.cameras.map(({ img, ...c }) => ({ ...c, room: camRoom(c) })) }]; })), maxReolink: MAX_REOLINK, weather: { place: h.weather.place, ok: weather.view().ok, error: weather.view().error },
     calendars: calendars().map(c => ({ ...c, error: S.secret(`calUrl:${c.id}`) ? cal.bad?.[c.id] || null : 'The link is missing. Remove this calendar and add it again.' })), maxPeople: MAX_PEOPLE, maxTvs: MAX_TVS, presence: presence.view() };
 }
 
@@ -437,7 +462,7 @@ async function refreshCal() {
   let next; try { next = await calendar.days(list); } catch (e) { next = { ...cal, errors: [e.message] }; }
   if (n === calRun) cal = next; // a slower, older read must not bring back a removed calendar
 }
-async function refreshAll() { await Promise.all([hue.refresh(), screens.refresh(), ps4.refresh(), blink.refresh(), weather.refresh(), refreshCal(), tvMedia().catch(() => {})]); push(); }
+async function refreshAll() { await Promise.all([hue.refresh(), screens.refresh(), ps4.refresh(), cams.refresh(), weather.refresh(), refreshCal(), tvMedia().catch(() => {})]); push(); }
 function restart() {
   const S = ctx.config;
   hue.start({ cfg: () => H().hue, key: () => S.secret('hueKey'), onChange: push });
@@ -450,8 +475,10 @@ function init(c) {
   try { audit.init(require('electron').app.getPath('userData')); } catch {}
   if (!H().people?.length) return; // defaults always have people; guard for broken settings
   restart();
-  blink.start({ secret: () => ctx.config.secret('blinkAuth'), setSecret: (v) => ctx.config.setSecrets({ blinkAuth: v }), onChange: push,
-    onMotion: (m) => { push(); if (Date.now() - m.at < 10 * 60e3) ctx.motion?.(m); } });
+  const onMotion = (m) => { push(); if (Date.now() - m.at < 10 * 60e3) ctx.motion?.(m); }, one = (k) => ({ secret: () => ctx.config.secret(k), setSecret: (v) => ctx.config.setSecrets({ [k]: v }), onChange: push, onMotion });
+  blink.start(one('blinkAuth')); nest.start(one('nestAuth'));
+  ring.start({ ...one('ringAuth'), onAlarm: (x) => { push(); ctx.say(`Ring alarm at ${x.name}: ${x.what}.`); autoLog('Ring alarm', x.name, 'done', x.what); } });
+  reolink.start({ cfg: () => H().reolink || [], secret: (k) => ctx.config.secret(k), setSecret: (k, v) => ctx.config.setSecrets({ [k]: v }), onChange: push, onMotion });
   weather.start({ cfg: () => H().weather, onChange: push });
   refreshCal().then(push); setInterval(() => refreshCal().then(push), 10 * 60e3);
   setInterval(() => { tvMedia().then(() => automate()).catch(() => {}).finally(push); }, 60e3);

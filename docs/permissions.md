@@ -18,6 +18,7 @@ Each cell is `yes` (allowed), `pin` (asks the phone PIN every time) or `no`.
 | `media` | TV and PS4 power, input, play | yes | yes | yes |
 | `snap` | a fresh camera picture | yes | yes | no |
 | `arm` | arm or disarm cameras | pin | pin | no |
+| `alarm` | set the Ring alarm to off, home or away | pin | pin | no |
 | `lists` | shared list, chores, timers | yes | yes | yes |
 | `server` | server details | yes (locked) | no | no |
 | `settings` | Hub settings, pairing, people | yes (locked) | no (locked) | no (locked) |

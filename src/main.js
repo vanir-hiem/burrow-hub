@@ -145,7 +145,7 @@ app.whenReady().then(() => {
     latest: {}, // burrow-buddy fills this with clan events and media; on its own the Hub shows only its own devices
     toHub: send,
     say: (msg, actions) => send('say', { msg, actions: actions || [], at: Date.now() }),
-    motion: (m) => send('say', { msg: `${m.camera}: motion. Tap the camera for a fresh look.`, actions: [], at: Date.now() }),
+    motion: (m) => send('say', { msg: `${m.camera}: ${m.ding ? 'someone rang the bell' : 'motion'}. Tap the camera for a fresh look.`, actions: [], at: Date.now() }),
     onEnabled: () => syncHub(),
     hubState: () => { const d = hubDisplay(); return { shown: !!hubWin && !hubWin.isDestroyed(), display: `${d.size.width}×${d.size.height}` }; },
   });
