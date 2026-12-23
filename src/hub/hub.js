@@ -89,7 +89,7 @@ function rooms(v) {
     if (r.pc) c.push(['ok', 'Homebase PC']);
     for (const t of r.tvs) { const tv = (v.tvs || []).find(x => x.id === t.id); c.push([t.power === 'on' ? 'ok' : '', `${t.brand} TV · ${t.power === 'setup' ? 'not set up' : t.power === 'on' ? (tv?.playing ? 'Jellyfin' : tv?.app || tv?.inputTitle || 'on') : t.power === 'unknown' ? 'not answering' : 'standby'}`]); }
     if (r.ps4) c.push([r.ps4.power === 'on' ? 'ok' : '', `PS4 · ${r.ps4.power === 'on' ? (r.ps4.game || 'on') : r.ps4.power === 'rest' ? 'rest' : 'off'}`]);
-    for (const cam of r.cameras) { const m = cam.lastMotion && Date.now() - cam.lastMotion < 3600e3; c.push([m ? 'bad' : cam.armed ? 'ok' : '', `${/window/i.test(cam.name) ? 'Window camera' : 'Camera'} · ${m ? `motion ${tm(cam.lastMotion)}` : cam.armed ? 'armed' : 'off'}`]); }
+    for (const cam of r.cameras) { const m = cam.lastMotion && Date.now() - cam.lastMotion < 3600e3; c.push([m ? 'bad' : cam.armed ? 'ok' : '', `${/window/i.test(cam.name) ? 'Window camera' : 'Camera'} · ${m ? `motion ${tm(cam.lastMotion)}` : armedText(cam).toLowerCase()}`]); }
     const lights = r.lights.map(l => lightRow(l, r.name === 'Patio' && v.weather?.today?.sunset ? `On at sunset ${tm(v.weather.today.sunset)} · off at Bedtime` : '')).join('');
     const sw = r.lights.length ? `<div class="sw" data-room="${esc(r.name)}">${SWATCH.map(([k, f]) => `<img src="${IMG(f)}" data-color="${k}" title="${k}">`).join('')}<span>colour</span></div>` : '';
     const state = r.scene || (r.lights.some(l => l.on) ? 'On' : r.lights.length ? 'Off' : '');
@@ -97,16 +97,24 @@ function rooms(v) {
   }).join('');
   return `<div class="bu-card col c1"><div class="ph"><span class="bu-title">Rooms</span><small>${esc(sub)}</small>${hue.ok ? '<button class="bu-btn2 s" data-alloff>All off</button>' : ''}</div>${body}</div>`;
 }
+// Reolink and Nest have nothing to arm: they are simply on
+const armedText = (x) => (x.online === false ? 'Offline' : x.armed == null ? 'On' : x.armed ? 'Armed' : 'Off');
+function alarmRow(a) {
+  const now = !a.online ? 'not answering' : a.sounding ? a.sounding : { off: 'Off', home: 'Home', away: 'Away' }[a.mode] || 'not known';
+  return `<div class="bu-row alarm ${a.sounding ? 'loud' : ''}"><span class="bu-title">${a.kind === 'alarm' ? 'Ring alarm' : 'Ring mode'}</span><span class="an">${esc(a.name)}${a.open?.length ? ` · open: ${esc(a.open.slice(0, 2).join(', '))}${a.open.length > 2 ? ` and ${a.open.length - 2} more` : ''}` : ''}</span><b>${esc(now)}</b>
+    ${[['off', 'Off'], ['home', 'Home'], ['away', 'Away']].map(([k, t]) => `<button class="${a.mode === k ? 'bu-btn' : 'bu-btn2'} s" data-alarm="${esc(a.id)}" data-mode="${k}" aria-pressed="${a.mode === k}" ${busy['al' + a.id] || !a.online ? 'disabled' : ''}>${t}</button>`).join('')}</div>`;
+}
 function cameras(v) {
   const c = v.cameras || {}, list = (c.list || []).slice().sort((a, b) => (b.lastMotion || 0) - (a.lastMotion || 0));
-  if (!c.signedIn) return `<div class="bu-card col c2"><div class="ph">${IC('video', 26)}<span class="bu-title">Cameras</span><small>Blink</small></div><div class="empty">${esc(c.error || 'Sign in to Blink in Settings › Hub to see the cameras here.')}</div></div>`;
+  if (!c.signedIn) return `<div class="bu-card col c2"><div class="ph">${IC('video', 26)}<span class="bu-title">Cameras</span></div><div class="empty">${esc(c.error || 'Add Blink, Ring, Reolink or Nest cameras in Settings › Hub to see them here.')}</div></div>`;
   const tile = (x) => { const m = x.lastMotion && Date.now() - x.lastMotion < 30 * 60e3;
-    return `<div class="cam ${m ? 'mo' : ''} ${busy['snap' + x.id] ? 'snapping' : ''}" data-snap="${esc(x.id)}"><div class="shot">${x.img ? `<img src="${esc(x.img)}">` : '<span class="none">no picture yet</span>'}<span class="camtag">${m ? 'MOTION' : x.thumbAt ? `last picture ${ago(Date.parse(x.thumbAt) || Date.now())}` : 'last clip'}</span><span class="snapmsg">Waking camera… new snapshot in ~5 s</span></div>
-      <div class="cf"><b>${esc(x.room && !x.name.toLowerCase().includes(x.room.toLowerCase()) ? `${x.name}` : x.name)}</b><small>${x.lastMotion ? `Motion · ${tm(x.lastMotion)}${m ? ` (${ago(x.lastMotion)})` : ''}` : 'Quiet'}</small><span class="arm ${x.armed ? 'a' : ''}">${x.armed ? 'Armed' : 'Off'}</span></div></div>`; };
-  const ev = (c.events || []).slice(0, 5).map(e => `<span>${tm(e.at)} ${esc(e.camera)}</span>`).join('') || '<span class="muted">No motion yet today.</span>';
-  return `<div class="bu-card col c2"><div class="ph">${IC('video', 26)}<span class="bu-title">Cameras</span><small>Blink · ${list.length} camera${list.length === 1 ? '' : 's'} · tap a tile for a fresh snapshot</small><button class="bu-btn2 s" data-arm="${c.armed ? 0 : 1}">${c.armed ? 'Disarm' : 'Arm'}</button></div>
-    <div class="cams ${list.length === 3 ? 'three' : ''}">${list.slice(0, 4).map(tile).join('')}</div>
-    <div class="bu-row ev"><span class="bu-title">Today</span>${ev}<span class="muted">Tiles show the last picture. A fresh snapshot only when you tap (saves battery).</span></div></div>`;
+    return `<div class="cam ${m ? 'mo' : ''} ${busy['snap' + x.id] ? 'snapping' : ''}" data-snap="${esc(x.id)}"><div class="shot">${x.img ? `<img src="${esc(x.img)}">` : '<span class="none">no picture yet</span>'}<span class="camtag">${m ? 'MOTION' : x.thumbAt ? `last picture ${ago(Date.parse(x.thumbAt) || Date.now())}` : x.img ? 'last clip' : 'tap for a picture'}</span><span class="snapmsg">Asking the camera for a new picture…</span></div>
+      <div class="cf"><b>${esc(x.room && !x.name.toLowerCase().includes(x.room.toLowerCase()) ? `${x.name}` : x.name)}</b><small>${x.lastMotion ? `Motion · ${tm(x.lastMotion)}${m ? ` (${ago(x.lastMotion)})` : ''}` : 'Quiet'}</small><span class="arm ${x.armed ? 'a' : ''}">${armedText(x)}</span></div></div>`; };
+  const ev = (c.events || []).slice(0, 5).map(e => `<span>${tm(e.at)} ${esc(e.camera)}${e.ding ? ' doorbell' : ''}</span>`).join('') || '<span class="muted">No motion yet today.</span>';
+  return `<div class="bu-card col c2"><div class="ph">${IC('video', 26)}<span class="bu-title">Cameras</span><small>${esc((c.brands || []).join(', '))} · ${list.length > 6 ? `6 of ${list.length} cameras` : `${list.length} camera${list.length === 1 ? '' : 's'}`} · tap for a fresh picture</small>${c.armed == null ? '' : `<button class="bu-btn2 s" data-arm="${c.armed ? 0 : 1}">${c.armed ? 'Disarm' : 'Arm'}${c.brands?.length > 1 ? ' Blink' : ''}</button>`}</div>
+    ${(c.alarms || []).map(alarmRow).join('')}
+    <div class="cams ${list.length === 3 ? 'three' : list.length > 4 ? 'six' : ''}">${list.slice(0, 6).map(tile).join('')}</div>
+    <div class="bu-row ev"><span class="bu-title">Today</span>${ev}<span class="muted">Battery cameras only take a new picture when you tap.</span></div></div>`;
 }
 function screens(v) {
   const tvs = (v.tvs || []).map(t => {
@@ -173,7 +181,7 @@ function sheetHtml(s) {
 function night(v) {
   const w = v.weather || {}, d = new Date(), tmr = (v.calendar?.events || []).filter(e => e.start >= (v.calendar.start || 0) + 864e5).slice(0, 2), ppl = v.people || [];
   const still = [...(v.tvs || []).filter(t => t.power === 'on').map(t => t.name), ...(v.ps4?.power === 'on' ? ['PS4'] : []), ...(v.rooms || []).flatMap(r => r.lights.filter(l => l.on).map(l => `${l.name} ${l.bri}%`))];
-  const cams = (v.cameras?.list || []).slice(0, 3).map(x => `<div class="cam"><div class="shot">${x.img ? `<img src="${esc(x.img)}">` : ''}<span class="camtag">${x.armed ? 'armed' : 'off'}</span></div><div class="cf"><b>${esc(x.name)}</b><small>${x.lastMotion ? `motion ${tm(x.lastMotion)}` : 'quiet'}</small></div></div>`).join('');
+  const cams = (v.cameras?.list || []).slice(0, 3).map(x => `<div class="cam"><div class="shot">${x.img ? `<img src="${esc(x.img)}">` : ''}<span class="camtag">${armedText(x).toLowerCase()}</span></div><div class="cf"><b>${esc(x.name)}</b><small>${x.lastMotion ? `motion ${tm(x.lastMotion)}` : 'quiet'}</small></div></div>`).join('');
   const s = sayLine && Date.now() - sayLine.at < 30 * 60e3 ? sayLine : null;
   return `<div class="night" data-wake><div class="nclock"><span class="bu-title">${tm(d).replace(/\s?[AP]M/i, '')}</span><small>${tm(d).replace(/^[\d:]+\s?/, '')}${v.bedtimeAt ? ' · Bedtime is on' : ''} · tap for the full Hub</small></div>
     <div class="nwx">${w.now ? `<b>${w.now.temp}° · ${esc(w.now.text.toLowerCase())}</b>` : ''}${tmr.length ? ` · Tomorrow: ${tmr.map(e => `<b>${e.allDay ? 'all day' : tm(e.start)}</b> ${esc(e.title)}${e.who === 'both' ? `, ${sharedName(ppl).toLowerCase()}` : ppl.find(p => p.id === e.who) ? ` (${esc(ppl.find(p => p.id === e.who).name)})` : ''}`).join(' · ')}` : ''}</div>
@@ -199,7 +207,7 @@ setInterval(render, 30e3); // the now line, "x min ago", timers
 // ---------- taps ----------
 function closeSheet() { document.activeElement?.blur?.(); sheet = null; window.hub.typing(false); render(); }
 document.addEventListener('click', async (e) => {
-  const t = e.target.closest('[data-scene],[data-dismiss],[data-alloff],[data-bri],[data-color],[data-light],[data-snap],[data-arm],[data-tvpower],[data-input],[data-vol],[data-ps4],[data-media],[data-picks],[data-pick],[data-play],[data-closepicks],[data-recapdone],[data-health],[data-item],[data-cleardone],[data-chore],[data-timer],[data-addlist],[data-addchore],[data-save],[data-close],[data-yes],[data-panel],[data-say],[data-wake]');
+  const t = e.target.closest('[data-scene],[data-dismiss],[data-alloff],[data-bri],[data-color],[data-light],[data-snap],[data-arm],[data-alarm],[data-tvpower],[data-input],[data-vol],[data-ps4],[data-media],[data-picks],[data-pick],[data-play],[data-closepicks],[data-recapdone],[data-health],[data-item],[data-cleardone],[data-chore],[data-timer],[data-addlist],[data-addchore],[data-save],[data-close],[data-yes],[data-panel],[data-say],[data-wake]');
   if (!t) return; const d = t.dataset;
   if (d.wake !== undefined) { wakeUntil = Date.now() + 60e3; if (!e.target.closest('[data-scene]')) return render(); }
   if (d.scene) {
@@ -217,6 +225,7 @@ document.addEventListener('click', async (e) => {
   if (d.light) return act({ op: 'light', id: d.light, on: d.on !== '1' });
   if (d.snap) { const r = await act({ op: 'snap', id: d.snap }, 'snap' + d.snap); if (r?.ok) toast('New snapshot.'); return; }
   if (d.arm) { if (d.arm === '0') { sheet = { kind: 'confirm', title: 'Disarm the cameras?', text: 'Blink stops recording motion until you arm them again (or Bedtime and Leaving do).', yes: 'Disarm', run: { op: 'arm', on: false } }; return render(); } return act({ op: 'arm', on: true }); }
+  if (d.alarm) { const run = { op: 'alarm', id: d.alarm, mode: d.mode }; if (d.mode === 'off') { sheet = { kind: 'confirm', title: 'Turn off the Ring alarm?', text: 'Doors, windows and motion stop setting it off until someone turns it on again.', yes: 'Turn off', run }; return render(); } return act(run, 'al' + d.alarm); }
   if (d.tvpower) return act({ op: 'tv', id: d.tvpower, power: d.on !== '1' }, 'tv' + d.tvpower);
   if (d.input) return act({ op: 'tv', id: d.tv, input: d.input }, 'tv' + d.tv);
   if (d.vol) return act({ op: 'tv', id: d.tv, volume: d.vol });

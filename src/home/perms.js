@@ -9,14 +9,15 @@ const ACTIONS = [
   { id: 'media', name: 'TVs and PS4 (power, input, play)', ops: ['tv', 'tvMedia', 'ps4', 'play', 'picks', 'closePicks'] },
   { id: 'snap', name: 'Camera snapshot', ops: ['snap'] },
   { id: 'arm', name: 'Arm or disarm cameras', ops: ['arm'] },
+  { id: 'alarm', name: 'Ring alarm: off, home, away', ops: ['alarm'] },
   { id: 'lists', name: 'Shared list, chores, timers', ops: ['list', 'chore', 'timer'] },
   { id: 'server', name: 'Server details', ops: [] },
   { id: 'settings', name: 'Hub settings, pairing, people', ops: [] }
 ];
 const DEF = {
-  owner: { lights: 'yes', scenes: 'yes', leaving: 'pin', media: 'yes', snap: 'yes', arm: 'pin', lists: 'yes', server: 'yes', settings: 'yes' },
-  household: { lights: 'yes', scenes: 'yes', leaving: 'pin', media: 'yes', snap: 'yes', arm: 'pin', lists: 'yes', server: 'no', settings: 'no' },
-  hub: { lights: 'yes', scenes: 'yes', leaving: 'no', media: 'yes', snap: 'no', arm: 'no', lists: 'yes', server: 'no', settings: 'no' }
+  owner: { lights: 'yes', scenes: 'yes', leaving: 'pin', media: 'yes', snap: 'yes', arm: 'pin', alarm: 'pin', lists: 'yes', server: 'yes', settings: 'yes' },
+  household: { lights: 'yes', scenes: 'yes', leaving: 'pin', media: 'yes', snap: 'yes', arm: 'pin', alarm: 'pin', lists: 'yes', server: 'no', settings: 'no' },
+  hub: { lights: 'yes', scenes: 'yes', leaving: 'no', media: 'yes', snap: 'no', arm: 'no', alarm: 'no', lists: 'yes', server: 'no', settings: 'no' }
 };
 // locked cells: the owner always keeps server details and settings; settings live on this PC only, so nobody else gets them
 const locked = (col, action, isOwner) => action === 'settings' || (isOwner && action === 'server');

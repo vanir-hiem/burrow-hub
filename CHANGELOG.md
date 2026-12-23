@@ -2,6 +2,16 @@
 
 Each release's notes. The release workflow publishes the section that matches the version.
 
+## New in 0.8.0: More cameras
+
+- **Ring.** Cameras and doorbells with their last picture, motion and rings at the door, in Settings › Hub › Ring. Sign in once with the code Ring sends.
+- **The Ring alarm.** See whether it's off, on Home or on Away, which doors and windows are open, and change it. Phones ask for the PIN, the TV screen can't change it unless you allow that under Who can do what, and Bedtime and Leaving never touch it. The Hub never skips an open door, and can't sound the siren.
+- **Reolink.** Cameras, recorders and Home Hubs straight over your own network, with motion. No Reolink account needed. Battery cameras need a Home Hub or recorder.
+- **Google Nest.** Tap for a picture. Google charges each household US$5 once and has a long setup, which the page walks through. Google doesn't let other apps arm these cameras, and the Hub doesn't show their motion.
+- **All brands together** on the Hub screen, up to six at a time with the latest motion first. Cameras on batteries only take a picture when you tap.
+- Your Blink cameras and their rooms stay as they are.
+- The new brands were tested against stand-ins, not real cameras yet.
+
 ## New in 0.7.0: More TVs
 
 - **Add and remove TVs.** The Hub has room for four, in Settings › Hub › TVs. **Find TVs** looks for them on your network, so you don't have to hunt for an address.

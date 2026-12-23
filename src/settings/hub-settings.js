@@ -1,9 +1,11 @@
 // Settings › Hub (approved Hub mock-up v4): the smart home screen on the TV above the desk. Turn it on, pick the
 // screen, night dim, TV care, the household view, automations, people (colour, phone), calendars, and pair
-// Hue, Blink, the TVs and the PS4. Loads after shell.js. Saves straight away; there is no Save button here.
+// Hue, the cameras (Blink, Ring, Reolink, Nest), the TVs and the PS4. Loads after shell.js. Saves straight away; there is no Save button here.
 (() => {
   const box = $('#hub-set'); if (!box) return;
   let v = null, shows = null, places = null, found = null, calUrl = '', calName = '', calErr = '', calWho = 'both', newName = '', busy = false, blEmail = '', newTv = { brand: 'sony', room: '', name: '', ip: '' }, tvErr = '', tvsFound = null;
+  const cf = { ringEmail: '', reoName: '', reoIp: '', reoUser: '', nestClient: '', nestProject: '' }; // the camera boxes, kept through repaints (never passwords)
+  const camRooms = (list) => (list.length ? `<div class="form">${list.map(c => `<label>${esc(c.name)}</label>${sel(`camroom-${c.id}`, [['', 'Pick a room'], ...rooms()], c.room || '').replace('<select', `<select data-cam="${esc(c.id)}"`)}`).join('')}</div>` : '');
   const dot = (ok) => `<span class="sdot ${ok === true ? 'ok' : ok === false ? 'bad' : 'idle'}"></span>`;
   const sel = (id, opts, cur) => `<select class="bu-field" id="${id}">${opts.map(([k, t]) => `<option value="${esc(k)}" ${String(k) === String(cur) ? 'selected' : ''}>${esc(t)}</option>`).join('')}</select>`;
   const chk = (id, on, label, sub) => `<div class="lopt"><div><b>${esc(label)}</b>${sub ? `<small>${esc(sub)}</small>` : ''}</div><input type="checkbox" role="switch" class="bu-switch" aria-label="${esc(label)}" id="${id}" ${on ? 'checked' : ''}></div>`;
@@ -46,7 +48,7 @@
         ${tvsFound ? (tvsFound.length ? `<div class="row">${tvsFound.map((t, i) => `<button class="bu-btn2 small" data-h="tvpick" data-i="${i}">${esc(t.name || BRANDS[t.brand].name)} · ${esc(BRANDS[t.brand].name)} · ${esc(t.ip)}</button>`).join('')}</div>` : '<p class="muted small">No new TVs answered. Turn the TV on, check it\'s on the same network as this PC, and try again. Its address is also in its own network settings.</p>') : ''}
         <p class="muted small">${BRANDS[newTv.brand].help}</p>` : `<p class="muted small">The Hub has room for ${v.maxTvs} TVs.</p>`;
     const p4 = v.ps4 || {}, pr = p4.pairing;
-    const b = v.blink || {};
+    const b = v.blink || {}, rg = v.ring, ro = v.reolink, ne = v.nest;
     box.innerHTML = `
       <div class="bu-card card"><h3>Hub on the TV <small>${h.enabled ? (shows?.shown ? 'showing' : 'hidden') : 'off'}</small></h3>
         <p class="muted">A full-screen Burrow Hub window on the TV above your desk. It stays under your other windows and still takes clicks, and comes straight back after Win+D.</p>
@@ -99,7 +101,7 @@
           : `<div class="form"><label>Bridge address</label><span class="row" style="margin:0"><input class="bu-field" id="hue-ip" value="${esc(h.hue?.ip || '')}" placeholder="192.168.1.40" style="flex:1"><button class="bu-btn2 small" data-h="huefind">Find</button><button class="bu-btn small" data-h="huepair">Pair</button></span></div><p class="muted small">Press the round button on top of the bridge, then press Pair within 30 seconds. Rooms come from the Hue app.</p>`}
       </div>
       <div class="bu-card card"><h3>Blink <small>${dot(b.signedIn ? b.ok : null)} ${b.signedIn ? `signed in · ${b.cameras.length} camera${b.cameras.length === 1 ? '' : 's'}` : 'not signed in'}</small></h3>
-        ${b.signedIn ? `<div class="form">${b.cameras.map(c => `<label>${esc(c.name)}</label>${sel(`camroom-${c.id}`, [['', 'Pick a room'], ...rooms()], c.room || '').replace('<select', `<select data-cam="${esc(c.id)}"`)}`).join('')}</div><div class="row"><button class="bu-btn2 small" data-h="blinkout">Sign out</button></div>`
+        ${b.signedIn ? `${camRooms(b.cameras)}<div class="row"><button class="bu-btn2 small" data-h="blinkout">Sign out</button></div>`
           : b.need2fa ? `<p>${b.code?.how && b.code.how !== 'push' ? `Your code comes by <b>${esc(HOW[b.code.how])}</b>${b.code.to ? ` to ${esc(b.code.to)}` : ''}.` : 'Pick how Blink should send your code.'}</p>
              <div class="form"><label>Code from Blink</label><span class="row" style="margin:0"><input class="bu-field" id="bl-code" inputmode="numeric" autocomplete="one-time-code" maxlength="8" style="flex:1"><button class="bu-btn small" data-h="blink2fa">Verify</button></span></div>
              <div class="row">${b.code?.how && !['push', 'totp'].includes(b.code.how) ? '<button class="bu-btn2 small" data-h="blinkagain">Send the code again</button>' : ''}${(b.code?.methods || []).filter(m => m !== b.code.how && m !== 'push').map(m => `<button class="bu-btn2 small" data-h="blinkagain" data-method="${esc(m)}">Use ${esc(HOW[m])} instead</button>`).join('')}<button class="bu-btn2 small" data-h="blinkback">Use a different account</button></div>
@@ -107,6 +109,32 @@
           : `<div class="form"><label>Email</label><input class="bu-field" id="bl-email" type="email" autocomplete="off" value="${esc(blEmail)}"><label>Password</label><input class="bu-field" id="bl-pass" type="password" autocomplete="off"></div><div class="row"><button class="bu-btn small" data-h="blinkin">Sign in</button></div>
              <p class="muted small">The password is only sent to Blink and never saved; Burrow Hub keeps the sign-in token, encrypted. Blink has no official way in, so Amazon can break this.</p>`}
         ${b.error ? `<p class="warnline">${esc(b.error)}</p>` : ''}
+      </div>
+      <div class="bu-card card"><h3>Ring <small>${dot(rg.signedIn ? rg.ok : null)} ${rg.signedIn ? `signed in · ${rg.cameras.length} camera${rg.cameras.length === 1 ? '' : 's'}` : 'not signed in'}</small></h3>
+        ${rg.signedIn ? `${camRooms(rg.cameras)}${rg.alarms.map(a => `<p>${dot(a.online)} ${a.kind === 'alarm' ? 'Alarm' : 'Mode'} at ${esc(a.name)}: <b>${esc(a.online ? a.sounding || { off: 'Off', home: 'Home', away: 'Away' }[a.mode] || 'not known' : 'not answering')}</b></p>`).join('')}
+            ${rg.alarms.length ? '<p class="muted small">Changing the alarm asks for a PIN on phones and is off for the TV screen. Change that under Who can do what. Bedtime and Leaving never touch it.</p>' : ''}<div class="row"><button class="bu-btn2 small" data-h="ringout">Sign out</button></div>`
+          : rg.need2fa ? `<p>Your code comes from <b>${esc(rg.how)}</b>.</p><div class="form"><label>Code from Ring</label><span class="row" style="margin:0"><input class="bu-field" id="rg-code" inputmode="numeric" autocomplete="one-time-code" maxlength="8" style="flex:1"><button class="bu-btn small" data-h="ring2fa">Verify</button></span></div><div class="row"><button class="bu-btn2 small" data-h="ringback">Start over</button></div>`
+          : `<div class="form"><label>Email</label><input class="bu-field" data-cf="ringEmail" id="rg-email" type="email" autocomplete="off" value="${esc(cf.ringEmail)}"><label>Password</label><input class="bu-field" id="rg-pass" type="password" autocomplete="off"></div><div class="row"><button class="bu-btn small" data-h="ringin">Sign in</button></div>
+             <p class="muted small">Cameras, doorbells and the Ring alarm. The password is only sent to Ring and never saved; Burrow Hub keeps the sign-in token, encrypted. Ring has no official way in, so Ring can break this.</p>`}
+        ${rg.error ? `<p class="warnline">${esc(rg.error)}</p>` : ''}
+      </div>
+      <div class="bu-card card"><h3>Reolink <small>${dot(ro.hosts.length ? ro.ok : null)} ${ro.hosts.length ? `${ro.cameras.length} camera${ro.cameras.length === 1 ? '' : 's'}` : 'none yet'}</small></h3>
+        ${ro.hosts.map(x => `<div class="row"><span style="flex:1">${dot(x.ok)} <b>${esc(x.name)}</b> <span class="muted small">${esc([x.model, x.ip].filter(Boolean).join(' · '))}</span></span><button class="bu-btn2 small" data-h="reodel" data-id="${esc(x.id)}">Remove</button></div>${x.error ? `<p class="warnline">${esc(x.error)}</p>` : ''}`).join('')}${camRooms(ro.cameras)}
+        ${ro.hosts.length < v.maxReolink ? `<div class="form"><label>Name</label><input class="bu-field" data-cf="reoName" id="ro-name" maxlength="30" value="${esc(cf.reoName)}" placeholder="Driveway"><label>Address</label><input class="bu-field" data-cf="reoIp" id="ro-ip" value="${esc(cf.reoIp)}" placeholder="192.168.1.70"><label>User name</label><input class="bu-field" data-cf="reoUser" id="ro-user" autocomplete="off" value="${esc(cf.reoUser)}"><label>Password</label><input class="bu-field" id="ro-pass" type="password" autocomplete="off"></div><div class="row"><button class="bu-btn small" data-h="reoadd">Add</button></div>
+        <p class="muted small">A camera, a recorder or a Home Hub. Use the user name and password you made for it in the Reolink app. Newer ones also need HTTPS turned on there: the camera's Settings › Network › Advanced › Port Settings. Give it a fixed address on the router. Cameras that run on a battery only work through a Home Hub or recorder. Nothing leaves your network.</p>` : `<p class="muted small">The Hub has room for ${v.maxReolink} of these.</p>`}
+      </div>
+      <div class="bu-card card"><h3>Google Nest <small>${dot(ne.signedIn ? ne.ok : null)} ${ne.signedIn ? `connected · ${ne.cameras.length} camera${ne.cameras.length === 1 ? '' : 's'}` : 'not connected'}</small></h3>
+        ${ne.signedIn ? `${camRooms(ne.cameras)}<p class="muted small">Tap a Nest camera on the Hub to get a picture. Google doesn't let other apps arm these cameras, and the Hub doesn't show their motion.</p><div class="row"><button class="bu-btn2 small" data-h="nestout">Disconnect</button></div>`
+          : `<p>Google makes every household set this up itself. It takes about 20 minutes and a <b>US$5</b> payment to Google, once. Use the Google account your cameras are on.</p>
+          <ol class="small"><li>Open <a href="https://console.nest.google.com/device-access" target="_blank" rel="noreferrer">Google Device Access</a>, accept the terms and pay the fee. Leave that page open.</li>
+          <li>Open <a href="https://console.cloud.google.com/apis/library/smartdevicemanagement.googleapis.com" target="_blank" rel="noreferrer">Google Cloud</a>, make a project and press Enable for the Smart Device Management API. Then open <a href="https://console.cloud.google.com/auth/overview" target="_blank" rel="noreferrer">Google Auth Platform</a>, fill in the app name and your email, pick External, and press <b>Publish app</b> under Audience. Without that, Google signs the Hub out every 7 days.</li>
+          <li>There, under Clients, make a client of the type <b>Web application</b>. Under Authorized redirect URIs add <b>https://www.google.com</b>. Copy its client ID and secret into the boxes below.</li>
+          <li>Back on Device Access, make a project with that client ID. Events can stay off. Copy its project ID below.</li>
+          <li>Press Open Google's page and allow your cameras. A warning that the app isn't verified is normal: it's your own app. You end up on the Google home page: copy the whole address from the address bar and paste it in the last box.</li></ol>
+          <div class="form"><label>Client ID</label><input class="bu-field" data-cf="nestClient" id="ne-client" autocomplete="off" value="${esc(cf.nestClient || ne.client)}"><label>Client secret</label><input class="bu-field" id="ne-key" type="password" autocomplete="off" placeholder="${ne.keySet ? 'saved' : ''}"><label>Project ID</label><input class="bu-field" data-cf="nestProject" id="ne-project" autocomplete="off" value="${esc(cf.nestProject || ne.project)}"></div>
+          <div class="row"><button class="bu-btn small" data-h="nestlink">Open Google's page</button></div>
+          ${ne.keySet ? `<div class="form"><label>Address you ended on</label><span class="row" style="margin:0"><input class="bu-field" id="ne-code" autocomplete="off" placeholder="https://www.google.com/?code=…" style="flex:1"><button class="bu-btn small" data-h="nestcode">Connect</button></span></div>` : ''}`}
+        ${ne.error ? `<p class="warnline">${esc(ne.error)}</p>` : ''}
       </div>
       <div class="bu-card card"><h3>TVs <small>Sony, Samsung, LG and Roku</small></h3><p class="muted small">Give each TV a fixed address on the router, so the Hub keeps finding it.</p>${tvs || '<p class="muted">No TVs yet. Add one below.</p>'}${addTv}</div>
       <div class="bu-card card"><h3>PS4 <small>${dot(h.ps4?.ip ? p4.ok : null)} ${h.ps4?.ip ? `${p4.power || '…'}${p4.paired ? ' · paired' : ''}` : 'not set up'}</small></h3>
@@ -142,7 +170,7 @@
     if (ht && t.dataset.f) return save({ tvs: v.home.tvs.map((x) => (x.id === ht.dataset.id ? { ...x, [t.dataset.f]: t.value.trim() } : x)) });
   });
   // kept as you type, so a repaint or a link that didn't work never empties the boxes
-  box.addEventListener('input', (e) => { const t = e.target; if (t.id === 'cal-url') calUrl = t.value; if (t.id === 'cal-name') calName = t.value; if (t.dataset.new) newTv[t.dataset.new] = t.value; if (t.id === 'person-new') newName = t.value; });
+  box.addEventListener('input', (e) => { const t = e.target; if (t.dataset.cf) cf[t.dataset.cf] = t.value; if (t.id === 'cal-url') calUrl = t.value; if (t.id === 'cal-name') calName = t.value; if (t.dataset.new) newTv[t.dataset.new] = t.value; if (t.id === 'person-new') newName = t.value; });
   box.addEventListener('click', async (e) => {
     const t = e.target.closest('[data-h]'); if (!t) return; const op = t.dataset.h; t.disabled = true;
     try {
@@ -162,6 +190,15 @@
       if (op === 'blinkagain') await run({ op: 'blinkResend', method: t.dataset.method });
       if (op === 'blinkback') { await run({ op: 'blinkCancel' }); $('#bl-email')?.focus(); }
       if (op === 'blinkout' && confirm('Sign out of Blink? The cameras leave the Hub until you sign in again.')) await run({ op: 'blinkOut' });
+      if (op === 'ringin') await run({ op: 'ringSignIn', email: $('#rg-email').value, password: $('#rg-pass').value });
+      if (op === 'ring2fa') await run({ op: 'ring2fa', code: $('#rg-code').value.trim() });
+      if (op === 'ringback') { await run({ op: 'ringCancel' }); $('#rg-email')?.focus(); }
+      if (op === 'ringout' && confirm('Sign out of Ring? Its cameras and alarm leave the Hub until you sign in again. The alarm itself keeps working.')) await run({ op: 'ringOut' });
+      if (op === 'reoadd') { const r = await run({ op: 'reoAdd', name: $('#ro-name').value, ip: $('#ro-ip').value, user: $('#ro-user').value, password: $('#ro-pass').value }); if (r?.ok) { cf.reoName = cf.reoIp = cf.reoUser = ''; paint(); } }
+      if (op === 'reodel') { const x = v.reolink.hosts.find(y => y.id === t.dataset.id); if (x && confirm(`Remove ${x.name} from the Hub? Its password goes too. The camera itself isn't touched.`)) await run({ op: 'reoRemove', id: x.id }); }
+      if (op === 'nestlink') await run({ op: 'nestLink', client: $('#ne-client').value, key: $('#ne-key').value, project: $('#ne-project').value });
+      if (op === 'nestcode') await run({ op: 'nestCode', address: $('#ne-code').value });
+      if (op === 'nestout' && confirm('Disconnect Nest? The cameras leave the Hub, and you would paste the three codes again to bring them back.')) await run({ op: 'nestOut' });
       if (op === 'tvkey') await run({ op: 'tvKey', id: t.dataset.id, key: box.querySelector(`[data-psk="${t.dataset.id}"]`).value });
       if (op === 'tvtest') await run({ op: 'tvTest', id: t.dataset.id });
       if (op === 'tvpair') { toast('Look at the TV and pick Allow.'); await run({ op: 'tvPair', id: t.dataset.id }); }
