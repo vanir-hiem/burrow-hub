@@ -23,8 +23,9 @@ html,body{height:100%;overflow:hidden;font:15px/1.5 var(--bu-font);user-select:n
 .c{--c:#b38cff}.s{--c:#6fa8dc}
 .tl{position:relative;display:flex;flex-direction:column;gap:4px}.hrsl{position:relative;height:16px}.hrsl span{position:absolute;transform:translateX(-50%);font-size:12px;color:var(--bu-muted)}
 .lanes{position:relative;flex:1;min-height:134px;background:repeating-linear-gradient(90deg,color-mix(in srgb,var(--bu-ink) 6%,transparent) 0 1px,transparent 1px 12.5%);border-radius:8px}
-.ce{position:absolute;height:30px;border-radius:7px;background:color-mix(in srgb,var(--c) 30%,var(--bu-well));border-left:4px solid var(--c);padding:2px 8px;overflow:hidden;white-space:nowrap;font-size:13px;line-height:1.2}.hub .ce small{display:block;color:inherit;opacity:.8;font-size:11px}.ce.past{opacity:.45}
-.ce.l0{top:2px}.ce.l1{top:36px}.ce.l2{top:70px}.ce.l3{top:104px}
+.ce{position:absolute;box-sizing:border-box;border-radius:7px;background:color-mix(in srgb,var(--c) 30%,var(--bu-well));border-left:4px solid var(--c);padding:2px 8px;overflow:hidden;white-space:nowrap;font-size:13px;line-height:1.2}.hub .ce small{display:block;color:inherit;opacity:.8;font-size:11px}.ce.past{opacity:.45}
+.home.many{display:grid;grid-template-columns:repeat(3,auto);gap:4px}.home.many .hm{display:block;min-width:0;max-width:96px;overflow:hidden;text-overflow:ellipsis;padding:3px 20px 3px 10px;font-size:13px}.hub .home.many small{display:none}
+.hub .ce.thin{display:flex;align-items:center;padding:0 8px;font-size:12px}.hub .ce.thin small{display:none}
 .calempty{position:absolute;inset:0;display:grid;place-items:center;color:var(--bu-muted);font-size:14px}
 .now{position:absolute;top:-4px;bottom:-4px;width:2px;background:var(--bu-accent)}.now span{position:absolute;top:-16px;left:-12px;color:var(--bu-accent);font-weight:700;font-size:13px;line-height:1.2}
 .tmr{display:flex;flex-direction:column;gap:3px;font-size:14px;border-left:1px solid var(--bu-line);padding-left:16px;overflow:hidden}.tmr .bu-title{font-size:18px}.tmr b{margin-right:6px}.tmr span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}

@@ -1,11 +1,14 @@
-// Google Calendar for the Hub, read-only: each person pastes their calendar's "Secret address in iCal format"
-// (Google Calendar › Settings › the calendar › Integrate calendar). No Google sign-in. The addresses are secrets
-// ('calUrl:<person>'), since anyone with one can read that calendar.
+// Calendars for the Hub, read-only: Google, iCloud, Outlook, Proton or anything else with an iCal link. No sign-in.
+// Each calendar belongs to one person or to everyone ('both'). The links are secrets ('calUrl:<calendar>'), since
+// anyone with one can read that calendar.
 // Handles all-day events, time zones, repeating events (daily/weekly/monthly/yearly, BYDAY, COUNT, UNTIL),
 // skipped dates and moved single repeats.
 
 // ---------- time zones ----------
-const WIN_TZ = { 'Central Standard Time': 'America/Chicago', 'Eastern Standard Time': 'America/New_York', 'Mountain Standard Time': 'America/Denver', 'Pacific Standard Time': 'America/Los_Angeles', 'GMT Standard Time': 'Europe/London', 'UTC': 'UTC' };
+const WIN_TZ = { 'Central Standard Time': 'America/Chicago', 'Eastern Standard Time': 'America/New_York', 'Mountain Standard Time': 'America/Denver', 'Pacific Standard Time': 'America/Los_Angeles', 'GMT Standard Time': 'Europe/London', 'UTC': 'UTC',
+  'US Mountain Standard Time': 'America/Phoenix', 'Alaskan Standard Time': 'America/Anchorage', 'Hawaiian Standard Time': 'Pacific/Honolulu', 'Atlantic Standard Time': 'America/Halifax', 'Newfoundland Standard Time': 'America/St_Johns', 'Canada Central Standard Time': 'America/Regina', 'E. South America Standard Time': 'America/Sao_Paulo', 'Greenwich Standard Time': 'Atlantic/Reykjavik',
+  'W. Europe Standard Time': 'Europe/Berlin', 'Romance Standard Time': 'Europe/Paris', 'Central Europe Standard Time': 'Europe/Budapest', 'Central European Standard Time': 'Europe/Warsaw', 'GTB Standard Time': 'Europe/Athens', 'FLE Standard Time': 'Europe/Helsinki', 'Israel Standard Time': 'Asia/Jerusalem', 'South Africa Standard Time': 'Africa/Johannesburg',
+  'India Standard Time': 'Asia/Kolkata', 'China Standard Time': 'Asia/Shanghai', 'Singapore Standard Time': 'Asia/Singapore', 'Tokyo Standard Time': 'Asia/Tokyo', 'Korea Standard Time': 'Asia/Seoul', 'W. Australia Standard Time': 'Australia/Perth', 'E. Australia Standard Time': 'Australia/Brisbane', 'AUS Eastern Standard Time': 'Australia/Sydney', 'New Zealand Standard Time': 'Pacific/Auckland' }; // Outlook's names
 const fmts = new Map();
 function tzOffset(t, tz) { // ms to add to UTC to get wall time in tz
   let f = fmts.get(tz);
@@ -112,23 +115,36 @@ function occurrences(events, from, to) {
 }
 
 // ---------- fetching ----------
-const cache = new Map(); // person -> { at, events, error }
-async function load(person, url) {
-  url = String(url || '').replace(/^webcal:/i, 'https:');
-  if (!/^https:\/\//i.test(url)) return { error: 'The calendar address should start with https://', events: [] };
-  const c = cache.get(person); if (c && Date.now() - c.at < 10 * 60e3) return c;
-  try {
-    const r = await fetch(url, { signal: AbortSignal.timeout(15000) });
-    if (!r.ok) throw new Error(r.status === 404 ? 'Google says that address doesn\'t exist any more. Paste it again.' : `Calendar said ${r.status}`);
-    const text = await r.text(); if (!/BEGIN:VCALENDAR/.test(text)) throw new Error('That address isn\'t a calendar (use the "Secret address in iCal format").');
-    const v = { at: Date.now(), events: parse(text), error: null }; cache.set(person, v); return v;
-  } catch (e) { const v = { at: Date.now() - 8 * 60e3, events: c?.events || [], error: e.message }; cache.set(person, v); return v; }
+// what people paste → the link that holds the calendar: webcal is https, and Outlook's web page has a twin .ics
+function tidy(url) { return String(url || '').trim().replace(/^webcals?:/i, 'https:').replace(/^(https:\/\/outlook\.[^?#]+\/calendar)\.html(?=$|[?#])/i, '$1.ics'); }
+// where the right link is, for the service this one came from
+function hint(url) {
+  const h = (() => { try { return new URL(url).hostname; } catch { return ''; } })();
+  if (/(^|\.)google\.com$/.test(h)) return 'In Google Calendar, copy the "Secret address in iCal format".';
+  if (/(^|\.)icloud\.com$/.test(h)) return 'In iCloud, turn on Public Calendar and copy that link.';
+  if (/(^|\.)(outlook|office|office365|live)\.com$/.test(h)) return 'In Outlook, publish the calendar and copy the ICS link.';
+  if (/(^|\.)(proton\.me|protonmail\.com)$/.test(h)) return 'In Proton Calendar, use Share with anyone and copy that link.';
+  return 'Look for an iCal or ICS link.';
 }
-// people: [{ id, name, url }] → today's and tomorrow's events with who: id, or 'both' when both calendars have it
-async function days(people, now = Date.now()) {
+async function read(url) {
+  url = tidy(url); if (!/^https:\/\/\S+$/i.test(url)) throw new Error('A calendar link starts with https:// or webcal://.');
+  let r; try { r = await fetch(url, { signal: AbortSignal.timeout(15000) }); } catch { throw new Error('Couldn\'t reach that calendar. Check the link and your internet.'); }
+  if (r.status >= 400 && r.status < 500 && r.status !== 429) throw new Error(`That link doesn't work, or sharing was turned off. ${hint(url)}`);
+  if (!r.ok) throw new Error(`The calendar service answered ${r.status}. Try again in a minute.`);
+  const text = await r.text(); if (!/BEGIN:VCALENDAR/.test(text)) throw new Error(`That link opens a page, not a calendar. ${hint(url)}`);
+  return { events: parse(text), name: unescape(/^X-WR-CALNAME[^:\r\n]*:(.*)$/m.exec(text)?.[1] || '') };
+}
+const cache = new Map(); // calendar -> { at, events, error }
+async function load(id, url) {
+  const c = cache.get(id); if (c && Date.now() - c.at < 10 * 60e3) return c;
+  let v; try { v = { at: Date.now(), events: (await read(url)).events, error: null }; } catch (e) { v = { at: Date.now() - 8 * 60e3, events: c?.events || [], error: e.message }; }
+  cache.set(id, v); return v;
+}
+// calendars: [{ id, name, who, url }] → today's and tomorrow's events with their calendar's who, or 'both' when two people have it
+async function days(calendars, now = Date.now()) {
   const d = new Date(now), start = new Date(d.getFullYear(), d.getMonth(), d.getDate()).getTime(), end = start + 2 * 864e5 + 3600e3;
-  const all = [], errors = [];
-  for (const p of people) { if (!p.url) continue; const v = await load(p.id, p.url); if (v.error) errors.push(`${p.name}: ${v.error}`); for (const o of occurrences(v.events, start, end)) all.push({ ...o, who: p.id }); }
+  const all = [], errors = [], bad = {}, list = calendars.filter(c => c.url), got = await Promise.all(list.map(c => load(c.id, c.url)));
+  list.forEach((c, i) => { if (got[i].error) { bad[c.id] = got[i].error; errors.push(`${c.name}: ${got[i].error}`); } for (const o of occurrences(got[i].events, start, end)) all.push({ ...o, who: c.who }); });
   const merged = [];
   for (const e of all) {
     const same = merged.find(x => x.start === e.start && ((x.uid && x.uid === e.uid) || x.title.toLowerCase() === e.title.toLowerCase()));
@@ -136,7 +152,7 @@ async function days(people, now = Date.now()) {
     merged.push({ ...e });
   }
   for (const e of merged) if (/\b(us|both|together|date night)\b/i.test(e.title)) e.who = 'both';
-  return { start, events: merged.map(({ uid, ...e }) => e), errors };
+  return { start, events: merged.map(({ uid, ...e }) => e), errors, bad };
 }
-function clear(person) { if (person) cache.delete(person); else cache.clear(); }
-module.exports = { days, clear, _test: { parse, occurrences, expand, tzOffset, wallToUtc, utcToWall, nthWeekday, duration } };
+function clear(id) { if (id) cache.delete(id); else cache.clear(); }
+module.exports = { days, clear, read, tidy, _test: { parse, occurrences, expand, tzOffset, wallToUtc, utcToWall, nthWeekday, duration } };

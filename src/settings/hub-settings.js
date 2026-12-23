@@ -1,9 +1,9 @@
 // Settings › Hub (approved Hub mock-up v4): the smart home screen on the TV above the desk. Turn it on, pick the
-// screen, night dim, TV care, the household view, automations, people (colour, phone, Google Calendar), and pair
+// screen, night dim, TV care, the household view, automations, people (colour, phone), calendars, and pair
 // Hue, Blink, both Sony TVs and the PS4. Loads after shell.js. Saves straight away; there is no Save button here.
 (() => {
   const box = $('#hub-set'); if (!box) return;
-  let v = null, shows = null, places = null, found = null, busy = false, blEmail = '';
+  let v = null, shows = null, places = null, found = null, calUrl = '', calName = '', calErr = '', calWho = 'both', newName = '', busy = false, blEmail = '';
   const dot = (ok) => `<span class="sdot ${ok === true ? 'ok' : ok === false ? 'bad' : 'idle'}"></span>`;
   const sel = (id, opts, cur) => `<select class="bu-field" id="${id}">${opts.map(([k, t]) => `<option value="${esc(k)}" ${String(k) === String(cur) ? 'selected' : ''}>${esc(t)}</option>`).join('')}</select>`;
   const chk = (id, on, label, sub) => `<div class="lopt"><div><b>${esc(label)}</b>${sub ? `<small>${esc(sub)}</small>` : ''}</div><input type="checkbox" role="switch" class="bu-switch" aria-label="${esc(label)}" id="${id}" ${on ? 'checked' : ''}></div>`;
@@ -17,7 +17,12 @@
     const people = h.people.map((p, i) => `<div class="form hp" data-i="${i}" style="grid-template-columns:110px 1fr 70px 1fr;margin-bottom:6px">
         <label>Name</label><input class="bu-field" data-f="name" value="${esc(p.name)}" maxlength="24"><label>Colour</label><input class="bu-field" data-f="color" type="color" value="${esc(p.color)}">
         <label>Phone address</label><input class="bu-field" data-f="ip" value="${esc(p.ip || '')}" placeholder="192.168.1.50"><label>Status</label><span>${dot(v.presence?.[p.id]?.tracked ? v.presence[p.id].home : null)} ${v.presence?.[p.id]?.tracked ? (v.presence[p.id].home ? 'home' : v.presence[p.id].home === false ? 'out' : 'checking…') : 'not tracked'}</span>
-        <label>Google Calendar</label><span class="row" style="margin:0;grid-column:span 3"><input class="bu-field" data-cal="${esc(p.id)}" type="password" placeholder="${v.calendars.find(c => c.id === p.id)?.set ? 'Set · paste a new address to change it' : 'Secret address in iCal format (https://calendar.google.com/…/basic.ics)'}" style="flex:1"><button class="bu-btn small" data-h="cal" data-who="${esc(p.id)}">Save</button>${v.calendars.find(c => c.id === p.id)?.set ? `<button class="bu-btn2 small" data-h="calclear" data-who="${esc(p.id)}">Remove</button>` : ''}</span></div>`).join('');
+        ${i ? `<span></span><span style="grid-column:span 3"><button class="bu-btn2 small" data-h="persondel" data-id="${esc(p.id)}">Remove ${esc(p.name)}</button></span>` : ''}</div>`).join('');
+    const whose = [['both', h.people.length === 2 ? 'Both of you' : 'Everyone (shared)'], ...h.people.map(p => [p.id, p.name])];
+    if (!whose.some(([k]) => k === calWho)) calWho = 'both';
+    const cals = v.calendars.map(c => `<div class="form hc" data-id="${esc(c.id)}" style="grid-template-columns:1fr 1fr auto;margin-bottom:6px">
+        <input class="bu-field" data-c="name" value="${esc(c.name)}" maxlength="40" aria-label="Calendar name">${sel(`calwho-${c.id}`, whose, c.who).replace('<select', '<select data-c="who" aria-label="Whose calendar"')}<button class="bu-btn2 small" data-h="caldel" data-id="${esc(c.id)}">Remove</button>
+        ${c.error ? `<span class="small" style="grid-column:span 3">${dot(false)} ${esc(c.error)}</span>` : ''}</div>`).join('');
     const tvs = h.tvs.map((t, i) => { const s = v.tvs.find(x => x.id === t.id) || {};
       return `<div class="form ht" data-i="${i}" style="grid-template-columns:110px 1fr 70px 1fr;margin-bottom:6px">
         <label>${dot(t.ip ? s.ok : null)} Name</label><input class="bu-field" data-f="name" value="${esc(t.name)}"><label>Room</label>${sel(`tvroom${i}`, rooms(), t.room).replace('<select', '<select data-f="room"')}
@@ -48,9 +53,25 @@
         ${chk('au-welcome', a.welcome !== false, 'Welcome home recap', 'When someone gets home after 45 minutes or more out')}
       </div>
       <div class="bu-card card"><h3>People <small>colours on the calendar, who's home from your phones</small></h3>
-        <p class="muted small">Phone address: give each phone a fixed address on the router (DHCP reservation), then type it here. Calendar: Google Calendar › Settings › your calendar › "Secret address in iCal format". Read-only, stored encrypted.</p>
-        ${people}<div class="row"><button class="bu-btn2 small" data-h="scan">Find phones on the Wi-Fi</button></div>
+        <p class="muted small">Phone address: give each phone a fixed address on the router (DHCP reservation), then type it here.</p>
+        ${people}${h.people.length < v.maxPeople ? `<div class="form"><label for="person-new">Add a person</label><span class="row" style="margin:0"><input class="bu-field" id="person-new" value="${esc(newName)}" maxlength="24" placeholder="Their name" style="flex:1"><button class="bu-btn small" data-h="personadd">Add</button></span></div>` : `<p class="muted small">The Hub has room for ${v.maxPeople} people.</p>`}<div class="row"><button class="bu-btn2 small" data-h="scan">Find phones on the Wi-Fi</button></div>
         ${found ? `<div class="kv" style="margin-top:6px">${found.map(d => `<div>${esc(d.ip)}</div><div>${esc(d.mac)}</div>`).join('') || '<div>Nothing found</div><div></div>'}</div>` : ''}
+      </div>
+      <div class="bu-card card"><h3>Calendars <small>Google, iCloud, Outlook and Proton, read-only</small></h3>
+        ${cals || '<p class="muted">No calendars yet. Paste a link below.</p>'}
+        <div class="form" style="margin-top:8px">
+          <label for="cal-url">Calendar link</label><input class="bu-field" id="cal-url" type="password" autocomplete="off" value="${esc(calUrl)}" placeholder="Starts with https:// or webcal://">
+          <label for="cal-who">Whose is it?</label>${sel('cal-who', whose, calWho)}
+          <label for="cal-name">Name</label><input class="bu-field" id="cal-name" value="${esc(calName)}" maxlength="40" placeholder="Optional. Empty uses the calendar's own name">
+        </div>
+        <div class="row"><button class="bu-btn small" data-h="caladd">Add calendar</button></div>
+        ${calErr ? `<p class="small" role="alert">${dot(false)} ${esc(calErr)}</p>` : ''}
+        <details id="cal-help" ${$('#cal-help')?.open ? 'open' : ''}><summary>Where do I find the link?</summary><div class="small">
+          <p><b>Google</b>: on a computer, open Google Calendar › Settings › click the calendar › Integrate calendar. Copy <b>Secret address in iCal format</b>.</p>
+          <p><b>iCloud</b>: open Calendar on your iPhone › Calendars › the (i) beside the calendar. Turn on <b>Public Calendar</b>, then Share Link › Copy.</p>
+          <p><b>Outlook</b>: on outlook.com, open Calendar › Settings › Shared calendars › <b>Publish a calendar</b>. Pick "Can view all details", publish, and copy the ICS link.</p>
+          <p><b>Proton</b>: on calendar.proton.me, open Settings › Calendars › the calendar › <b>Share with anyone</b> › Create link. Proton may ask for a paid plan.</p>
+          <p class="muted">Anyone who has the link can read that calendar, so don't post it anywhere. The Hub keeps it encrypted on this PC and never changes your calendar.</p></div></details>
       </div>
       <div class="bu-card card"><h3>Weather <small>Open-Meteo and the National Weather Service, no account</small></h3>
         <div class="form"><label>Town</label><span class="row" style="margin:0"><input class="bu-field" id="hub-place" placeholder="${esc(h.weather?.place?.name || 'Type your town')}" style="flex:1"><button class="bu-btn small" data-h="place">Find</button></span></div>
@@ -97,14 +118,22 @@
     if (id.startsWith('au-')) return save({ auto: { [id.slice(3)]: t.checked } });
     if (t.dataset.cam) return save({ cameraRooms: { ...v.home.cameraRooms, [t.dataset.cam]: t.value } });
     if (id === 'ps4-ip' || id === 'ps4-room') return save({ ps4: { ip: $('#ps4-ip').value.trim(), room: $('#ps4-room').value } });
+    if (id === 'cal-who') { calWho = t.value; return; }
+    const hc = t.closest('.hc'); if (hc) return run({ op: 'calSet', id: hc.dataset.id, [t.dataset.c]: t.value.trim() });
     const hp = t.closest('.hp'), ht = t.closest('.ht');
     if (hp && t.dataset.f) return save({ people: v.home.people.map((p, i) => (i === +hp.dataset.i ? { ...p, [t.dataset.f]: t.value.trim() } : p)) });
     if (ht && t.dataset.f) return save({ tvs: v.home.tvs.map((x, i) => (i === +ht.dataset.i ? { ...x, [t.dataset.f]: t.value.trim() } : x)) });
   });
+  // kept as you type, so a repaint or a link that didn't work never empties the boxes
+  box.addEventListener('input', (e) => { const t = e.target; if (t.id === 'cal-url') calUrl = t.value; if (t.id === 'cal-name') calName = t.value; if (t.id === 'person-new') newName = t.value; });
   box.addEventListener('click', async (e) => {
     const t = e.target.closest('[data-h]'); if (!t) return; const op = t.dataset.h; t.disabled = true;
     try {
-      if (op === 'cal' || op === 'calclear') await run({ op: 'calUrl', who: t.dataset.who, url: op === 'cal' ? box.querySelector(`[data-cal="${t.dataset.who}"]`).value.trim() : '' });
+      if (op === 'personadd') { const r = await run({ op: 'personAdd', name: newName }); if (r?.ok) { newName = ''; paint(); } $('#person-new')?.focus(); }
+      if (op === 'persondel') { const p = v.home.people.find(x => x.id === t.dataset.id), own = v.calendars.filter(c => c.who === t.dataset.id).length;
+        if (p && confirm(`Remove ${p.name}?${own ? ` ${own === 1 ? 'Their calendar goes' : `Their ${own} calendars go`} from the Hub too.` : ''} Shared calendars, chores and list items stay.`)) await run({ op: 'personRemove', id: p.id }); }
+      if (op === 'caladd') { const r = await run({ op: 'calAdd', url: calUrl, who: calWho, name: calName }); if (!r) return; calErr = r.ok ? '' : r.msg; if (r.ok) calUrl = calName = ''; paint(); if (calErr) $('#cal-url')?.focus(); }
+      if (op === 'caldel') { const c = v.calendars.find(x => x.id === t.dataset.id); if (c && confirm(`Remove ${c.name} from the Hub? The calendar itself isn't touched.`)) await run({ op: 'calRemove', id: c.id }); }
       if (op === 'scan') { const r = await api.invoke('homeSetup', { op: 'presenceScan' }); found = r.devices || []; paint(); }
       if (op === 'place') { const r = await api.invoke('homeSetup', { op: 'place', q: $('#hub-place').value.trim() }); if (r.msg) toast(r.msg); places = r.places || null; paint(); }
       if (op === 'pick') { const r = await run({ op: 'place', pick: +t.dataset.i }); if (r?.ok) places = null; paint(); }
