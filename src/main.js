@@ -1,8 +1,8 @@
 'use strict';
 // Burrow Hub: a smart home screen for a TV or second monitor. One borderless window fills the chosen display;
 // a small settings window pairs the devices and sets who can do what. Settings, encrypted keys and the activity
-// log come from burrow-core. The Hub logic itself lives in src/home (devices, scenes, permissions, audit, proof).
-const { app, BrowserWindow, Tray, Menu, ipcMain, screen, nativeImage, shell, clipboard, safeStorage } = require('electron');
+// log come from burrow-core. The Hub logic itself lives in src/home (devices, scenes, permissions, audit).
+const { app, BrowserWindow, Tray, Menu, ipcMain, screen, nativeImage, shell, safeStorage } = require('electron');
 const path = require('path');
 const fs = require('fs');
 const core = require('burrow-core');
@@ -13,7 +13,7 @@ const DEFAULTS = require('./defaults');
 app.setPath('userData', process.env.BURROW_USER_DATA || path.join(app.getPath('appData'), 'burrow-hub'));
 if (!app.requestSingleInstanceLock()) { app.quit(); process.exit(0); }
 
-let ctx, hubWin = null, hubGuard = null, settingsWin = null, tray = null;
+let ctx, updater, hubWin = null, hubGuard = null, settingsWin = null, tray = null;
 const logErr = (label, err) => { try { ctx?.errlog.record(label, err); } catch { /* never throw from logging */ } };
 process.on('uncaughtException', (e) => logErr('uncaughtException', e));
 process.on('unhandledRejection', (e) => logErr('unhandledRejection', e));
@@ -85,7 +85,7 @@ function openSettings() {
   settingsWin.on('closed', () => { settingsWin = null; });
 }
 
-// Settings screens call api.invoke(name, arg). Only these three names exist.
+// Settings screens call api.invoke(name, arg). Only these four names exist.
 ipcMain.handle('settings:invoke', async (_e, name, arg) => {
   try {
     if (name === 'home') return await home.op(arg || {}, 'Settings');
@@ -99,13 +99,18 @@ ipcMain.handle('settings:invoke', async (_e, name, arg) => {
     }
     if (name === 'hubGov') {
       const a = arg || {};
-      if (a.op === 'copy') { clipboard.writeText(home.govView().proof.summary); return { ok: true, msg: 'Copied. Numbers only, no names or addresses.' }; }
-      if (a.op === 'proofCsv' || a.op === 'activityCsv') {
-        const f = path.join(app.getPath('downloads'), `burrow-hub-${a.op === 'proofCsv' ? 'proof' : 'activity'}-${new Date().toLocaleDateString('en-CA')}.csv`);
-        fs.writeFileSync(f, a.op === 'proofCsv' ? home.proof.csv(ctx.config.get().home.proofMinutes) : home.audit.csv());
+      if (a.op === 'activityCsv') {
+        const f = path.join(app.getPath('downloads'), `burrow-hub-activity-${new Date().toLocaleDateString('en-CA')}.csv`);
+        fs.writeFileSync(f, home.audit.csv());
         shell.showItemInFolder(f); return { ok: true, msg: `Saved ${path.basename(f)} to Downloads.` };
       }
-      return home.setup({ ...a, op: ['perm', 'proofMinutes', 'proofReset', 'proofCheck'].includes(a.op) ? a.op : 'gov' });
+      return home.setup({ ...a, op: ['perm', 'check'].includes(a.op) ? a.op : 'gov' });
+    }
+    if (name === 'updates') {
+      if (arg?.op === 'check') return await updater.check();
+      if (arg?.op === 'install') return await updater.install({ quit: () => app.quit() });
+      if (arg?.op === 'page') { shell.openExternal(updater.view().page); return { ok: true }; }
+      return updater.view();
     }
     return { ok: false, msg: `Unknown action: ${name}` };
   } catch (err) { logErr(`Settings: ${name}`, err); return { ok: false, msg: err.message }; }
@@ -117,6 +122,7 @@ function refreshTray() {
   tray.setContextMenu(Menu.buildFromTemplate([
     { label: hubWin ? 'Hide the Hub' : 'Show the Hub', enabled: !!ctx.config.get().home?.enabled, click: () => { ctx.store.set('hub.hidden', !!hubWin); syncHub(); } },
     { label: 'Settings…', click: openSettings },
+    ...(updater.view().latest ? [{ label: `Update to ${updater.view().latest}…`, click: openSettings }] : []),
     { type: 'separator' },
     { label: 'Quit Burrow Hub', click: () => app.quit() },
   ]));
@@ -128,6 +134,11 @@ app.whenReady().then(() => {
     transports: [(e) => { if (e.kind === 'say' || e.kind === 'problem') send('say', { msg: `${e.title}: ${e.message}`, actions: e.actions || [], at: Date.now() }); }],
   }).init();
   ctx.errlog.watch(() => {});
+  updater = core.createUpdater({
+    repo: 'vanir-hiem/burrow-hub', version: require('../package.json').version, dir: app.getPath('userData'), asset: /^Burrow-Hub-Setup-[\d.]+\.exe$/, onError: logErr,
+    onChange: (v) => { if (settingsWin && !settingsWin.isDestroyed()) settingsWin.webContents.send('settings:data', 'updates', v); if (v.state !== 'downloading') refreshTray(); },
+  });
+  setTimeout(() => { updater.tidy(); updater.check(); }, 30e3); setInterval(() => updater.check(), 6 * 36e5);
 
   home.init({
     config: ctx.config, store: ctx.store, notify: ctx.notify,

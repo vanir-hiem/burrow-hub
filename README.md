@@ -9,7 +9,7 @@ allowed or blocked, goes in a 90-day activity log.
 
 | | |
 | --- | --- |
-| **Built** | Dec 5 to Dec 8, 2026, as part of Burrow Buddy (0.19.0 Hub mode; 0.25.0 permissions, activity log and proof) |
+| **Built** | Dec 5 to Dec 8, 2026, as part of Burrow Buddy (0.19.0 Hub mode; 0.25.0 permissions and activity log) |
 | **Stack** | Electron 33, plain JavaScript, [burrow-core](https://github.com/vanir-hiem/burrow-core) for settings, encrypted keys and notifications, [burrow-ui](https://github.com/vanir-hiem/burrow-ui) for the look |
 | **Devices** | Philips Hue, Sony Bravia TVs (IP control), PS4 (Second Screen protocol), Blink cameras, Jellyfin, National Weather Service, Google Calendar (iCal) |
 | **My role** | Product owner: requirements, every design decision, review and acceptance of every change. Built by directing Claude Code (see [How this was built](#how-this-was-built)). |
@@ -51,19 +51,10 @@ Every Hub action from the screen, phones, settings and automations, blocked ones
 and the result. Kept 90 days on the PC, with CSV export. It never stores camera images, PINs or IP addresses
 (addresses are blanked before a row is written).
 
-### Proof on real hardware
-While the Hub is on, it notes once a minute that it's running and whether each set-up device answered a
-**read-only** check (Hue light list, TV power status, PS4 on the LAN, Blink sign-in). It counts every automation and
-scene run, and estimates minutes saved from the owner's own minutes per item. *Copy summary* gives numbers only:
-no names, rooms, devices or addresses.
-
-![Settings: Proof](docs/screenshots/settings.png)
-
-*A 14-day run on the real devices started Dec 8, 2026; its uptime and minutes-saved results go here when it ends.*
-
 ## Security
 - Device keys (Hue, Sony, PS4, Blink) are encrypted with the OS keychain through burrow-core and never written to settings, logs or exports. The Blink password is sent to Blink once and never saved; only its sign-in token is kept, encrypted.
 - Device checks only read.
+- Updates come only from this repo's releases, only when you press Update, and are installed only if they match the published SHA-256.
 - The Hub window and the settings window each get a narrow bridge (Electron context isolation, no Node in the page, navigation and new windows blocked).
 
 ## Architecture
@@ -74,7 +65,6 @@ flowchart LR
     H[src/home<br/>devices, scenes,<br/>automations] --> P{perms.cell}
     P -->|allowed| D[Hue · Sony · PS4 · Blink]
     P -->|every action| A[(Activity log<br/>90 days)]
-    H --> PR[(Proof<br/>per-minute checks)]
     C[burrow-core<br/>settings · encrypted keys] --> H
   end
   S[Hub screen] -->|hub:invoke| P
@@ -82,10 +72,13 @@ flowchart LR
 ```
 
 - `src/main.js`: the Hub window, the settings window, the tray and the two IPC bridges.
-- `src/home/`: one module per device plus `perms.js` (who can do what), `audit.js` (activity log) and `proof.js` (reliability record).
-- `src/hub/`: the Hub screen. `src/settings/`: pairing, people, permissions, proof and activity.
+- `src/home/`: one module per device plus `perms.js` (who can do what) and `audit.js` (activity log).
+- `src/hub/`: the Hub screen. `src/settings/`: updates, pairing, people, permissions and activity.
 
-## Run it
+## Install
+Get `Burrow-Hub-Setup-<version>.exe` from the [latest release](https://github.com/vanir-hiem/burrow-hub/releases/latest). From 0.5.0 on, later versions install from Settings › Updates.
+
+## Run it from source
 Windows 10 or 11 and Node 20+.
 
 ```
@@ -102,9 +95,9 @@ without touching real settings: `set BURROW_USER_DATA=%TEMP%\hub-demo` before `n
 npm test
 ```
 
-11 tests cover the permission rules (roles, least-privilege defaults, locked cells, no PIN on the shared
+The tests cover the permission rules (roles, least-privilege defaults, locked cells, no PIN on the shared
 screen, refusing unknown people and actions), the activity log (blocked actions recorded, addresses blanked,
-90-day trim, CSV) and the proof numbers (uptime, runs, the owner's minutes, a names-free summary).
+90-day trim, CSV) and setup (weather town, Blink codes, failures shown as failures).
 
 ## Why build it
 Home Assistant was the obvious alternative. Why this exists anyway is in

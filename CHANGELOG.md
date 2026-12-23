@@ -2,6 +2,14 @@
 
 Each release's notes. The release workflow publishes the section that matches the version.
 
+## New in 0.5.0: Updates inside the app
+
+- **Updates install from inside the Hub.** Settings › Updates shows your version. When a new one is out, press **Update and restart**: it downloads, is checked against its published SHA-256, installs, and the Hub opens again. The old installer is deleted. This is the last version you need to download yourself.
+- **Weather works again.** Picking your town now saves, and the Hub screen shows the new weather straight away.
+- **Blink sign-in is clearer.** It says whether the code went by email, text or another way, lets you **send the code again**, choose another way Blink offers, or go back and **use a different account**.
+- **Settings reach the Hub screen at once**, and a setting that fails says so instead of looking saved.
+- **Check every device** now has its own small card. The proof record around it (uptime, runs and minutes saved) is gone from this app.
+
 ## New in 0.4.1: Share what's on is gone
 
 - **Share what's on is removed.** It was built for one website and doesn't belong in the Hub everyone gets. If you turned it on in 0.4.0, nothing more is posted; you can delete the GitHub token you made for it.

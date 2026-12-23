@@ -1,20 +1,10 @@
-/* 0.25.0 Settings › Hub: Proof, Who can do what, Activity (approved Hub proof + governance mock-up v1) */
-#hub-gov .hgstats{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px;margin:10px 0}
-#hub-gov .hgstats b{display:block;font-size:22px;color:var(--bu-ink)}#hub-gov .hgstats span{color:var(--bu-muted);font-size:12px}
-#hub-gov .hg2{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:14px;align-items:start}
-@media (max-width:900px){#hub-gov .hg2,#hub-gov .hgstats{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}#hub-gov .hg2{grid-template-columns:minmax(0,1fr)}}
-#hub-gov svg.hgch{width:100%;height:auto;display:block}#hub-gov .hgch .ax{stroke:var(--bu-line)}#hub-gov .hgch .xl{fill:var(--bu-muted);font-size:10px;text-anchor:middle}
-#hub-gov .hgch rect.bu{fill:var(--bu-ok)}#hub-gov .hgch rect.br{fill:color-mix(in srgb,var(--bu-accent) 50%,var(--bu-well))}#hub-gov .hgch rect.now{fill:var(--bu-accent)}
+/* Settings: Device check, Who can do what, Activity */
 #hub-gov table.hgt{width:100%;border-collapse:collapse;font-size:13px}#hub-gov table.hgt td,#hub-gov table.hgt th{padding:5px 6px;border-bottom:1px solid var(--bu-line);vertical-align:middle}
-#hub-gov table.hgt th{color:var(--bu-muted);font-weight:600;font-size:12px}#hub-gov .num{text-align:right;white-space:nowrap}#hub-gov .small{font-size:12px}
-#hub-gov table.hgt input{width:52px;flex:none;min-height:0;padding:3px 5px;text-align:right}
+#hub-gov table.hgt th{color:var(--bu-muted);font-weight:600;font-size:12px}#hub-gov .small{font-size:12px}
 #hub-gov .hgsrc{display:block;color:var(--bu-muted);font-size:11.5px}
-#hub-gov .hgub{display:inline-block;width:110px;height:8px;border-radius:4px;background:var(--bu-well);overflow:hidden;vertical-align:middle;margin-right:8px}
-#hub-gov .hgub i{display:block;height:100%}#hub-gov .hgub i.ok{background:var(--bu-ok)}#hub-gov .hgub i.warn{background:var(--bu-warn)}#hub-gov .hgub i.bad{background:var(--bu-bad)}
 #hub-gov .hgck{list-style:none;padding:0;margin:6px 0 0;display:grid;grid-template-columns:1fr 1fr;gap:4px 14px}
 #hub-gov .hgck li{display:grid;grid-template-columns:18px 1fr;font-size:13px}#hub-gov .hgck li small{grid-column:2;color:var(--bu-muted);font-size:11.5px}
 #hub-gov .hgck li.ok b{color:var(--bu-ok)}#hub-gov .hgck li.wait b{color:var(--bu-warn)}#hub-gov .hgck li.bad b{color:var(--bu-bad)}
-#hub-gov .hgsum{background:var(--bu-well);border:1px solid var(--bu-line);border-radius:8px;padding:9px 11px;font-size:12.5px;white-space:pre-wrap}
 #hub-gov table.hgperm{width:100%;border-collapse:collapse;font-size:13px}#hub-gov table.hgperm td,#hub-gov table.hgperm th{padding:5px 6px;border-bottom:1px solid var(--bu-line);text-align:left}
 #hub-gov th.pc,#hub-gov td.pc{text-align:center!important;width:110px}#hub-gov th.pc small{display:block;font-weight:400;font-size:11px;color:var(--bu-muted)}
 #hub-gov .hgdot{display:inline-block;width:9px;height:9px;border-radius:50%;margin-right:5px}
