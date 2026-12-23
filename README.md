@@ -1,7 +1,7 @@
 # Burrow Hub
 
 A smart home screen for a TV or second monitor. One full-screen window shows every room's lights, the TVs and
-game console, the cameras, the weather and both households' calendars, with one-tap scenes. Anyone in the house
+game console, the cameras, the weather and the household's calendars, with one-tap scenes. Anyone in the house
 can use it, and **each person, phone and the shared screen can do only what its role allows**. Every action,
 allowed or blocked, goes in a 90-day activity log.
 
@@ -11,7 +11,7 @@ allowed or blocked, goes in a 90-day activity log.
 | --- | --- |
 | **Built** | Dec 5 to Dec 8, 2026, as part of Burrow Buddy (0.19.0 Hub mode; 0.25.0 permissions and activity log) |
 | **Stack** | Electron 33, plain JavaScript, [burrow-core](https://github.com/vanir-hiem/burrow-core) for settings, encrypted keys and notifications, [burrow-ui](https://github.com/vanir-hiem/burrow-ui) for the look |
-| **Devices** | Philips Hue, Sony Bravia TVs (IP control), PS4 (Second Screen protocol), Blink cameras, Jellyfin, National Weather Service, Google Calendar (iCal) |
+| **Devices** | Philips Hue, Sony Bravia TVs (IP control), PS4 (Second Screen protocol), Blink cameras, Jellyfin, National Weather Service, calendars from Google, iCloud, Outlook and Proton (iCal links) |
 | **My role** | Product owner: requirements, every design decision, review and acceptance of every change. Built by directing Claude Code (see [How this was built](#how-this-was-built)). |
 
 ## The problem
@@ -23,7 +23,7 @@ one person knew how to drive them all, and handing someone your phone or an admi
 - **Scenes**: Movie night (with a three-film picker), Raid night, Bedtime and Leaving.
 - **Screens**: TV power, input and volume, what the PS4 is playing and for how long today, and what Jellyfin is playing.
 - **Cameras**: last picture and today's motion. A fresh snapshot only on tap, to save camera battery.
-- **Day view**: weather with National Weather Service warnings, and both calendars on one timeline.
+- **Day view**: weather with National Weather Service warnings, and everyone's calendars, personal and shared, on one timeline.
 - **Home life**: a shared list, chores and timers, who's home, and a few automations (patio light follows the sun, lights dim with the movie, a 1 AM "still on" check, TV burn-in care).
 - **It stays out of the way**: the window sits under everything else on that screen but still takes clicks, and puts itself back after Win+D.
 

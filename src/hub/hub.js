@@ -47,29 +47,32 @@ function topBar(v) {
   const sc = SCENES.map(([id, name, ic]) => `<button class="bu-chip sc ${busy['sc' + id] ? 'busy' : ''}" aria-pressed="${v.scene?.id === id && Date.now() - v.scene.at < 6 * 3600e3}" data-scene="${id}">${IC(ic, 20)}${name}</button>`).join('');
   return `<div class="top">${IC('home', 30)}<span class="bu-title big">Burrow Hub</span>
     <span class="when"><span class="bu-title clockbig" id="clk">${tm(d).replace(/\s?[AP]M/i, '')}</span><small id="dte">${tm(d).replace(/^[\d:]+\s?/, '')} · ${d.toLocaleDateString([], { weekday: 'long', month: 'short', day: 'numeric' })}</small></span>
-    <div class="bu-card wx">${wx}</div><div class="home">${people}</div><div class="scenes">${sc}</div></div>`;
+    <div class="bu-card wx">${wx}</div><div class="home ${(v.people || []).length > 2 ? 'many' : ''}">${people}</div><div class="scenes">${sc}</div></div>`;
 }
 function alerts(v) {
   return (v.alerts || []).slice(0, 1).map(a => `<div class="bu-msg bu-warn warnb"><b>${esc(a.event)}</b>${a.starts ? `${esc(spanText(a.starts, a.ends))}. ` : ''}${esc(a.tip || '')} <span class="muted">National Weather Service</span><button class="bu-btn2 s" data-dismiss="${esc(a.id)}">Hide</button></div>`).join('');
 }
 function spanText(s, e) { const day = (t) => new Date(t).toDateString() === new Date().toDateString() ? '' : ` ${new Date(t).toLocaleDateString([], { weekday: 'short' })}`; return `${tm(s)}${day(s)}${e ? ` to ${tm(e)}${day(e)}` : ''}`; }
+const sharedName = (ppl) => (ppl.length === 2 ? 'Both' : 'Shared');
 function calendar(v) {
   const c = v.calendar || { events: [] }, start = c.start || new Date().setHours(0, 0, 0, 0), from = start + 8 * 3600e3, to = start + 24 * 3600e3, span = to - from;
-  const ppl = v.people || [], lane = (w) => { const i = ppl.findIndex(p => p.id === w); return i >= 0 ? Math.min(i, 1) : w === 'both' ? 2 : 3; };
+  const ppl = v.people || [], order = [...ppl.map(p => p.id), 'both', 'clan'];
   const color = (w) => ppl.find(p => p.id === w)?.color || (w === 'both' ? '#6fa8dc' : '#b38cff');
-  const today = c.events.filter(e => e.start < to && e.end > start), timed = today.filter(e => !e.allDay && e.end > from), allDay = today.filter(e => e.allDay);
+  const today = c.events.filter(e => e.start < to && e.end > start), timed = today.filter(e => !e.allDay && e.end > from).sort((a, b) => order.indexOf(a.who) - order.indexOf(b.who) || a.start - b.start), allDay = today.filter(e => e.allDay);
   const hrs = Array.from({ length: 9 }, (_, i) => `<span style="left:${(i * 12.5).toFixed(2)}%">${hr(from + i * 2 * 3600e3)}</span>`).join('');
-  const ev = timed.map(e => { const l = Math.max(0, (e.start - from) / span), r = Math.min(1, (e.end - from) / span);
-    return `<div class="ce l${lane(e.who)} ${e.end < Date.now() ? 'past' : ''}" style="--c:${esc(color(e.who))};left:${(l * 100).toFixed(2)}%;width:${Math.max(3, (r - l) * 100).toFixed(2)}%"><b>${esc(e.title)}</b><small>${esc(e.where || (e.who === 'both' ? 'both' : ''))}</small></div>`; }).join('');
+  // one row per person who has something on, and another when two of their events overlap
+  const rows = [], rowOf = timed.map(e => { let i = rows.findIndex(r => r.who === e.who && r.end <= e.start); if (i < 0) i = rows.length < 8 ? rows.push({ who: e.who }) - 1 : 7; rows[i].end = Math.max(e.end, e.start + span * 0.03); return i; }), n = Math.max(4, rows.length);
+  const ev = timed.map((e, i) => { const l = Math.max(0, (e.start - from) / span), r = Math.min(1, (e.end - from) / span);
+    return `<div class="ce ${n > 4 ? 'thin' : ''} ${e.end < Date.now() ? 'past' : ''}" style="--c:${esc(color(e.who))};top:calc(${rowOf[i]} * 100% / ${n} + 2px);height:calc(100% / ${n} - 4px);left:${(l * 100).toFixed(2)}%;width:${Math.max(3, (r - l) * 100).toFixed(2)}%"><b>${esc(e.title)}</b><small>${esc(e.where || (e.who === 'both' ? sharedName(ppl).toLowerCase() : ''))}</small></div>`; }).join('');
   const nowX = (Date.now() - from) / span;
   const nowL = nowX >= 0 && nowX <= 1 ? `<div class="now" style="left:${(nowX * 100).toFixed(2)}%"><span>now</span></div>` : '';
-  const tmr = c.events.filter(e => e.start >= to && e.start < to + 864e5), who = (e) => e.who === 'both' ? 'both' : e.who === 'clan' ? 'clan' : (ppl.find(p => p.id === e.who)?.name || '');
-  const legend = [...ppl.map(p => `<span class="who" style="--c:${esc(p.color)}"><i></i>${esc(p.name)}</span>`), '<span class="who s"><i></i>Both</span>', '<span class="who c"><i></i>Clan</span>'].join('');
+  const tmr = c.events.filter(e => e.start >= to && e.start < to + 864e5), who = (e) => e.who === 'both' ? sharedName(ppl).toLowerCase() : e.who === 'clan' ? 'clan' : (ppl.find(p => p.id === e.who)?.name || '');
+  const legend = [...ppl.map(p => `<span class="who" style="--c:${esc(p.color)}"><i></i>${esc(p.name)}</span>`), ...(ppl.length > 1 || c.events.some(e => e.who === 'both') ? [`<span class="who s"><i></i>${sharedName(ppl)}</span>`] : []), ...(c.events.some(e => e.who === 'clan') ? ['<span class="who c"><i></i>Clan</span>'] : [])].join('');
   const right = [allDay.length ? `<span class="bu-title">All day</span>${allDay.slice(0, 2).map(e => `<span>${esc(e.title)} · ${esc(who(e))}</span>`).join('')}` : '',
     `<span class="bu-title">Tomorrow</span>`, ...tmr.slice(0, allDay.length ? 2 : 3).map(e => `<span><b>${e.allDay ? 'All day' : tm(e.start)}</b>${esc(e.title)} · ${esc(who(e))}</span>`),
     tmr.length > 3 ? `<span class="muted">+${tmr.length - 3} more</span>` : tmr.length ? '' : '<span class="muted">Nothing yet</span>'].join('');
-  const empty = !c.events.length ? `<div class="calempty">${c.errors?.length ? esc(c.errors[0]) : 'Add your Google Calendars in Settings › Hub (the secret iCal address).'}</div>` : '';
-  return `<div class="bu-card cal"><div class="calh"><span class="bu-title">Today</span>${legend}<small>Google Calendar</small></div>
+  const empty = !c.events.length ? `<div class="calempty">${c.errors?.length ? esc(c.errors[0]) : 'Add your calendars in Settings › Hub.'}</div>` : '';
+  return `<div class="bu-card cal"><div class="calh"><span class="bu-title">Today</span>${legend}</div>
     <div class="tl"><div class="hrsl">${hrs}</div><div class="lanes">${ev}${nowL}${empty}</div></div><div class="tmr">${right}</div></div>`;
 }
 function chips(items) { return items.length ? `<div class="chs">${items.map(([k, t]) => `<span class="bu-chip ch"><i class="${k || 'off'}"></i>${esc(t)}</span>`).join('')}</div>` : ''; }
@@ -173,7 +176,7 @@ function night(v) {
   const cams = (v.cameras?.list || []).slice(0, 3).map(x => `<div class="cam"><div class="shot">${x.img ? `<img src="${esc(x.img)}">` : ''}<span class="camtag">${x.armed ? 'armed' : 'off'}</span></div><div class="cf"><b>${esc(x.name)}</b><small>${x.lastMotion ? `motion ${tm(x.lastMotion)}` : 'quiet'}</small></div></div>`).join('');
   const s = sayLine && Date.now() - sayLine.at < 30 * 60e3 ? sayLine : null;
   return `<div class="night" data-wake><div class="nclock"><span class="bu-title">${tm(d).replace(/\s?[AP]M/i, '')}</span><small>${tm(d).replace(/^[\d:]+\s?/, '')}${v.bedtimeAt ? ' · Bedtime is on' : ''} · tap for the full Hub</small></div>
-    <div class="nwx">${w.now ? `<b>${w.now.temp}° · ${esc(w.now.text.toLowerCase())}</b>` : ''}${tmr.length ? ` · Tomorrow: ${tmr.map(e => `<b>${e.allDay ? 'all day' : tm(e.start)}</b> ${esc(e.title)}${e.who === 'both' ? ', both' : ppl.find(p => p.id === e.who) ? ` (${esc(ppl.find(p => p.id === e.who).name)})` : ''}`).join(' · ')}` : ''}</div>
+    <div class="nwx">${w.now ? `<b>${w.now.temp}° · ${esc(w.now.text.toLowerCase())}</b>` : ''}${tmr.length ? ` · Tomorrow: ${tmr.map(e => `<b>${e.allDay ? 'all day' : tm(e.start)}</b> ${esc(e.title)}${e.who === 'both' ? `, ${sharedName(ppl).toLowerCase()}` : ppl.find(p => p.id === e.who) ? ` (${esc(ppl.find(p => p.id === e.who).name)})` : ''}`).join(' · ')}` : ''}</div>
     <div class="ncams">${cams}</div>${still.length ? `<div class="nleft"><span class="bu-title">Still on</span> ${esc(still.join(' · '))} <button class="bu-btn2 s" data-scene="bedtime">Turn off</button></div>` : ''}
     ${s ? `<div class="bcard nbc">${brand ? `<img src="${brand}">` : ''}<div><b class="bu-title">${esc(v.buddyName || 'Your buddy')}</b>${esc(s.msg)}</div></div>` : ''}</div>`;
 }

@@ -109,7 +109,7 @@ function chores(a) {
 // household timers (laundry, oven) plus the farm runs that are ready from the ironman page
 function timersView() {
   const now = Date.now(), own = ctx.store.get('home.timers', []).filter(t => now - t.endAt < 30 * 60e3).map(t => ({ id: t.id, name: t.name, who: t.who, endAt: t.endAt, left: t.endAt - now }));
-  const farm = (ctx.latest.iron?.timers || []).filter(t => t.endAt && t.endAt - now < 30 * 60e3 && now - t.endAt < 6 * 3600e3).map(t => ({ id: `iron:${t.id}`, name: t.name, who: 'alex', endAt: t.endAt, left: t.endAt - now, game: true }));
+  const farm = (ctx.latest.iron?.timers || []).filter(t => t.endAt && t.endAt - now < 30 * 60e3 && now - t.endAt < 6 * 3600e3).map(t => ({ id: `iron:${t.id}`, name: t.name, who: owner(), endAt: t.endAt, left: t.endAt - now, game: true }));
   return [...own, ...farm].sort((a, b) => a.endAt - b.endAt).slice(0, 6);
 }
 function timers(a) {
@@ -199,9 +199,8 @@ function arrived(who, awayMs) {
   const newItems = log.filter(e => e.type === 'newitems').flatMap(e => [...(e.movieNames || []), ...(e.shows || [])]);
   if (newItems.length) lines.push({ k: 'new', text: `New on Jellyfin: ${[...new Set(newItems)].slice(0, 4).join(', ')}.` });
   const pend = ctx.latest.media?.pending || []; if (pend.length) lines.push({ k: 'req', text: `Jellyseerr: ${pend.length} request${pend.length > 1 ? 's' : ''} waiting (${pend.slice(0, 2).map(x => x.title).join(', ')}).` });
-  const done = ctx.store.get('home.chores', []).filter(c => c.doneAt >= since && c.doneBy && c.doneBy !== who).map(c => c.text.toLowerCase());
-  const other = H().people.find(x => x.id !== who);
-  if (done.length && other) lines.push({ k: 'chore', text: `${other.name} did ${done.slice(0, 3).join(', ')}.` });
+  const done = ctx.store.get('home.chores', []).filter(c => c.doneAt >= since && c.doneBy && c.doneBy !== who);
+  for (const o of H().people) { const did = done.filter(c => c.doneBy === o.id).map(c => c.text.toLowerCase()); if (did.length) lines.push({ k: 'chore', text: `${o.name} did ${did.slice(0, 3).join(', ')}.` }); }
   const nextT = timersView().find(x => x.left > 0); if (nextT) lines.push({ k: 'chore', text: `${nextT.name} finishes at ${t(nextT.endAt)}.` });
   const hl = health(); lines.push({ k: 'ok', text: hl.ok ? 'Nothing broke.' : `Needs a look: ${[...hl.down, ...hl.problems].slice(0, 2).join(', ')}.` });
   recap = { who, name: p?.name || 'you', from: since, to: Date.now(), lines, at: Date.now() };
@@ -276,21 +275,32 @@ async function run(a, from, col) {
   return { ok: false, msg: 'Unknown Hub action.' };
 }
 // Settings › Hub
-const SETUP_LOG = { save: 'Settings', tvKey: 'TV key', huePair: 'Hue pairing', hueForget: 'Hue forgotten', blinkSignIn: 'Blink sign-in', blink2fa: 'Blink code', blinkResend: 'Blink code sent again', blinkOut: 'Blink signed out', ps4Pair: 'PS4 pairing', ps4Pin: 'PS4 code', ps4Forget: 'PS4 forgotten', place: 'Weather place', calUrl: 'Calendar link', perm: 'Who can do what', check: 'Device check' };
+const SETUP_LOG = { save: 'Settings', tvKey: 'TV key', huePair: 'Hue pairing', hueForget: 'Hue forgotten', blinkSignIn: 'Blink sign-in', blink2fa: 'Blink code', blinkResend: 'Blink code sent again', blinkOut: 'Blink signed out', ps4Pair: 'PS4 pairing', ps4Pin: 'PS4 code', ps4Forget: 'PS4 forgotten', place: 'Weather place', personAdd: 'Person added', personRemove: 'Person removed', calAdd: 'Calendar added', calSet: 'Calendar changed', calRemove: 'Calendar removed', perm: 'Who can do what', check: 'Device check' };
 function setupLine(a) {
   if (a.op === 'save') { const k = Object.keys(a.patch || {}); return k.length ? `changed ${k.slice(0, 4).join(', ')}` : ''; }
   if (a.op === 'perm') return `${nameOfCol(a.col)} · ${perms.nameOf(a.action)} → ${{ yes: 'allowed', pin: 'needs PIN', no: 'not allowed' }[a.v] || a.v}`;
-  if (a.op === 'calUrl') return `${nameOfCol(a.who)}: ${a.url ? 'set' : 'removed'}`;
+  if (a.op === 'personAdd') return clean(a.name, 24);
+  if (a.op === 'personRemove') return nameOfCol(a.id);
+  if (a.op === 'calAdd') return a.who === 'both' ? 'Shared' : nameOfCol(a.who);
+  if (a.op === 'calSet' || a.op === 'calRemove') return calendars().find(c => c.id === a.id)?.name || '';
   if (a.op === 'place') return a.pick != null ? 'picked' : '';
   return '';
 }
 async function setup(a = {}) {
-  const r = await setupOp(a);
-  if (SETUP_LOG[a.op] && !(a.op === 'place' && a.pick == null)) audit.record({ who: owner(), whoName: nameOfCol(owner()), from: 'Panel', action: SETUP_LOG[a.op], on: setupLine(a), result: r && r.ok === false ? 'failed' : 'done', note: r && r.ok === false ? r.msg : '' });
+  const line = setupLine(a), r = await setupOp(a); // the line first: a removed person's name is gone afterwards
+  if (SETUP_LOG[a.op] && !(a.op === 'place' && a.pick == null)) audit.record({ who: owner(), whoName: nameOfCol(owner()), from: 'Panel', action: SETUP_LOG[a.op], on: line, result: r && r.ok === false ? 'failed' : 'done', note: r && r.ok === false ? r.msg : '' });
   return r;
 }
 const done = (r) => ({ ...setupView(), ...r }); // the page after the action, with the action's own ok and msg on top
 let towns = []; // what the last town search found; a pick is one of these
+const MAX_PEOPLE = 6, MAX_CALENDARS = 12, COLORS = ['#e0a35a', '#5fcf5f', '#e57373', '#4dd0c4', '#f0d060', '#f08fc0'];
+// each calendar belongs to a person or to everyone ('both'). Before calendars had their own list, a person had one
+// link kept under their own id; those keep working as they are.
+function calendars() {
+  const h = H();
+  return h.calendars || h.people.filter(p => ctx.config.secret(`calUrl:${p.id}`)).map(p => ({ id: p.id, name: `${p.name}'s calendar`, who: p.id }));
+}
+const unassign = (key, id) => ctx.store.set(key, ctx.store.get(key, []).map(x => (x.who === id ? { ...x, who: null } : x)));
 async function setupOp(a = {}) {
   const h = H(), S = ctx.config;
   switch (a.op) {
@@ -305,7 +315,7 @@ async function setupOp(a = {}) {
       if (LOOKS.includes(p.look)) out.look = p.look;
       for (const k of ['care', 'wave', 'magnetic']) if (typeof p[k] === 'boolean') out[k] = p[k];
       if (p.auto && typeof p.auto === 'object') out.auto = Object.fromEntries(Object.entries(p.auto).filter(([, v]) => typeof v === 'boolean'));
-      if (Array.isArray(p.people)) out.people = p.people.slice(0, 4).map((x, i) => ({ id: h.people[i]?.id || clean(x.id, 20) || `p${i}`, name: clean(x.name, 24) || `Person ${i + 1}`, color: /^#[0-9a-f]{6}$/i.test(x.color) ? x.color : h.people[i]?.color || '#e0a35a', ip: /^[\d.]*$/.test(x.ip || '') ? (x.ip || '') : '' }));
+      if (Array.isArray(p.people)) out.people = h.people.map(o => { const x = p.people.find(y => y?.id === o.id); return x ? { ...o, name: clean(x.name, 24) || o.name, color: /^#[0-9a-f]{6}$/i.test(x.color) ? x.color : o.color, ip: /^[\d.]*$/.test(x.ip || '') ? (x.ip || '') : '' } : o; }); // by id; personAdd and personRemove change who is on the list
       if (Array.isArray(p.tvs)) out.tvs = p.tvs.slice(0, 4).map((x, i) => ({ id: h.tvs[i]?.id || `tv${i}`, name: clean(x.name, 30) || `TV ${i + 1}`, room: clean(x.room, 30), ip: /^[\d.]*$/.test(x.ip || '') ? (x.ip || '') : '', jfDevice: clean(x.jfDevice, 40) }));
       if (p.ps4) out.ps4 = { ip: /^[\d.]*$/.test(p.ps4.ip || '') ? (p.ps4.ip || '') : '', room: clean(p.ps4.room, 30) || 'Living room' };
       if (Array.isArray(p.rooms)) out.rooms = p.rooms.map(r => clean(r, 30)).filter(Boolean).slice(0, 8);
@@ -337,8 +347,37 @@ async function setupOp(a = {}) {
         return done({ ok: true, msg: weather.view().error || `Weather is set to ${place.name}.` });
       }
       try { towns = await weather.geocode(a.q); return { ok: true, places: towns }; } catch { return { ok: false, msg: 'Couldn\'t reach the weather service. Try again.' }; } }
-    case 'calUrl': { const p = h.people.find(x => x.id === a.who); if (!p) return { ok: false }; const u = String(a.url || '').trim(); if (u && !/^(https|webcal):\/\/\S+$/i.test(u)) return { ok: false, msg: 'Paste the address that starts with https://calendar.google.com/…' };
-      S.setSecrets({ [`calUrl:${p.id}`]: u || null }); calendar.clear(p.id); await refreshCal(); push(); return done({ ok: true, msg: cal.errors.find(e => e.startsWith(p.name)) || (u ? `${p.name}'s calendar added.` : 'Removed.') }); }
+    case 'personAdd': { const name = clean(a.name, 24); if (!name) return done({ ok: false, msg: 'Type their name first.' });
+      if (h.people.length >= MAX_PEOPLE) return done({ ok: false, msg: `The Hub has room for ${MAX_PEOPLE} people.` });
+      S.save({ home: { people: [...h.people, { id: `p${rid()}`, name, color: COLORS.find(c => !h.people.some(p => p.color === c)) || COLORS[0], ip: '' }] } });
+      push(); return done({ ok: true, msg: `${name} added.` }); }
+    case 'personRemove': { const p = h.people.find(x => x.id === a.id); if (!p) return done({ ok: false, msg: 'They\'re already gone.' });
+      if (p.id === owner()) return done({ ok: false, msg: 'The first person runs this Hub, so they stay. You can change the name.' });
+      ctx.onPersonRemoved?.(p.id); // first: their phones must never act as someone else
+      const cals = calendars(), gone = cals.filter(c => c.who === p.id);
+      S.save({ home: { people: h.people.filter(x => x.id !== p.id), calendars: cals.filter(c => c.who !== p.id) } });
+      S.setSecrets(Object.fromEntries(gone.map(c => [`calUrl:${c.id}`, null]))); gone.forEach(c => calendar.clear(c.id));
+      for (const k of ['home.list', 'home.chores', 'home.timers']) unassign(k, p.id);
+      const { [p.id]: _mac, ...macs } = ctx.store.get('home.presence.mac', {}); ctx.store.set('home.presence.mac', macs);
+      if (recap?.who === p.id) recap = null;
+      restart(); await refreshCal(); push(); return done({ ok: true, msg: `${p.name} removed.` }); }
+    case 'calAdd': { const url = calendar.tidy(a.url), whose = (id) => id === 'both' || H().people.some(p => p.id === id);
+      if (!url) return done({ ok: false, msg: 'Paste the calendar\'s link first.' });
+      if (!whose(a.who)) return done({ ok: false, msg: 'Pick whose calendar it is.' });
+      const no = () => (calendars().length >= MAX_CALENDARS ? `The Hub has room for ${MAX_CALENDARS} calendars.` : calendars().some(c => S.secret(`calUrl:${c.id}`) && calendar.tidy(S.secret(`calUrl:${c.id}`)) === url) ? 'That calendar is already on the Hub.' : null);
+      if (no()) return done({ ok: false, msg: no() });
+      let r; try { r = await calendar.read(url); } catch (e) { return done({ ok: false, msg: e.message }); }
+      if (no() || !whose(a.who)) return done({ ok: false, msg: no() || 'Pick whose calendar it is.' }); // reading took a moment; look again
+      const id = `c${rid()}`, name = clean(a.name, 40) || clean(r.name, 40) || (a.who === 'both' ? 'Shared calendar' : `${nameOfCol(a.who)}'s calendar`);
+      S.setSecrets({ [`calUrl:${id}`]: url }); S.save({ home: { calendars: [...calendars(), { id, name, who: a.who }] } });
+      await refreshCal(); push(); return done({ ok: true, msg: `${name} added.` }); }
+    case 'calSet': { const cals = calendars(), c = cals.find(x => x.id === a.id); if (!c) return done({ ok: false, msg: 'That calendar is gone.' });
+      const who = a.who === 'both' || h.people.some(p => p.id === a.who) ? a.who : c.who;
+      S.save({ home: { calendars: cals.map(x => (x.id === c.id ? { ...x, who, name: clean(a.name, 40) || x.name } : x)) } });
+      await refreshCal(); push(); return done({ ok: true }); }
+    case 'calRemove': { const cals = calendars(), c = cals.find(x => x.id === a.id); if (!c) return done({ ok: false, msg: 'That calendar is gone.' });
+      S.save({ home: { calendars: cals.filter(x => x.id !== c.id) } }); S.setSecrets({ [`calUrl:${c.id}`]: null }); calendar.clear(c.id);
+      await refreshCal(); push(); return done({ ok: true, msg: `${c.name} removed.` }); }
     case 'presenceScan': { const t = await presence.arpTable().catch(() => new Map()); return { ok: true, devices: [...t].map(([mac, ip]) => ({ mac, ip })).slice(0, 60) }; }
   }
   return setupView();
@@ -369,15 +408,17 @@ function setupView() {
   const h = H(), S = ctx.config;
   return { ok: true, home: { ...h, look: lookOf(h.look) }, hue: { paired: !!S.secret('hueKey'), ok: hue.view().ok, error: hue.view().error, lights: hue.view().lights.map(l => ({ id: l.id, name: l.name, room: l.room })) },
     tvs: sony.view(), ps4: ps4.view(), blink: { ...blink.view(), cameras: blink.view().cameras.map(({ img, ...c }) => ({ ...c, room: camRoom(c) })) }, weather: { place: h.weather.place, ok: weather.view().ok, error: weather.view().error },
-    calendars: h.people.map(p => ({ id: p.id, name: p.name, set: !!S.secret(`calUrl:${p.id}`) })), calErrors: cal.errors, presence: presence.view() };
+    calendars: calendars().map(c => ({ ...c, error: S.secret(`calUrl:${c.id}`) ? cal.bad?.[c.id] || null : 'The link is missing. Remove this calendar and add it again.' })), maxPeople: MAX_PEOPLE, presence: presence.view() };
 }
 
 // ---------- start ----------
 let pushT = null;
 function push() { clearTimeout(pushT); pushT = setTimeout(() => { try { ctx.toHub('home', view()); } catch {} }, 150); }
+let calRun = 0;
 async function refreshCal() {
-  const people = H().people.map(p => ({ id: p.id, name: p.name, url: ctx.config.secret(`calUrl:${p.id}`) }));
-  try { cal = await calendar.days(people); } catch (e) { cal = { ...cal, errors: [e.message] }; }
+  const n = ++calRun, list = calendars().map(c => ({ ...c, url: ctx.config.secret(`calUrl:${c.id}`) }));
+  let next; try { next = await calendar.days(list); } catch (e) { next = { ...cal, errors: [e.message] }; }
+  if (n === calRun) cal = next; // a slower, older read must not bring back a removed calendar
 }
 async function refreshAll() { await Promise.all([hue.refresh(), sony.refresh(), ps4.refresh(), blink.refresh(), weather.refresh(), refreshCal(), tvMedia().catch(() => {})]); push(); }
 function restart() {

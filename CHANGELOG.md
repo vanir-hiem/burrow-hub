@@ -2,6 +2,14 @@
 
 Each release's notes. The release workflow publishes the section that matches the version.
 
+## New in 0.6.0: People and calendars
+
+- **Add and remove people.** The Hub has room for six. Each new person gets their own colour. Removing someone takes their calendars off the Hub and leaves shared calendars, chores and list items alone. The first person runs the Hub, so they stay, but can be renamed.
+- **Shared and personal calendars.** A person can have several calendars, and a shared one belongs to everyone. You can move a calendar to someone else, rename it or remove it. The link you already saved keeps working.
+- **iCloud, Outlook and Proton too, not only Google.** Paste the calendar's link. The page shows where to find it for each service, checks it before saving, and says what to copy if it was the wrong one.
+- **Overlapping events get their own rows** on the TV's timeline, up to eight rows, each in its person's colour.
+- **Outlook times are right in more time zones.**
+
 ## New in 0.5.0: Updates inside the app
 
 - **Updates install from inside the Hub.** Settings › Updates shows your version. When a new one is out, press **Update and restart**: it downloads, is checked against its published SHA-256, installs, and the Hub opens again. The old installer is deleted. This is the last version you need to download yourself.
