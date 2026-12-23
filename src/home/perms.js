@@ -6,7 +6,7 @@ const ACTIONS = [
   { id: 'lights', name: 'Lights and rooms', ops: ['light', 'room', 'allOff', 'hueScene'] },
   { id: 'scenes', name: 'Scenes: Movie, Raid, Bedtime', ops: ['scene'] },
   { id: 'leaving', name: 'Leaving scene', ops: [] },
-  { id: 'media', name: 'TVs and PS4 (power, input, play)', ops: ['tv', 'tvMedia', 'ps4', 'play', 'picks', 'closePicks'] },
+  { id: 'media', name: 'TVs and consoles (power, input, play)', ops: ['tv', 'tvMedia', 'console', 'play', 'picks', 'closePicks'] },
   { id: 'snap', name: 'Camera snapshot', ops: ['snap'] },
   { id: 'arm', name: 'Arm or disarm cameras', ops: ['arm'] },
   { id: 'alarm', name: 'Ring alarm: off, home, away', ops: ['alarm'] },

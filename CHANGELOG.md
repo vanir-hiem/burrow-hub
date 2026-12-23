@@ -2,6 +2,15 @@
 
 Each release's notes. The release workflow publishes the section that matches the version.
 
+## New in 0.9.0: More game consoles
+
+- **PS5, Xbox and Switch join the PS4.** Add and remove up to six consoles in Settings › Hub › Game consoles, each with its own name and room. Find consoles looks for PlayStations and Xboxes that are on.
+- **PS5.** Shows whether it's on, wakes it and puts it to rest mode. Pair it once: sign in on Sony's own page, paste the address you end on, then type the code from the PS5. The Hub never sees your password.
+- **Xbox One and Series X/S.** Turns on and off over your own network, without a Microsoft account. To turn it off, the Xbox has to allow connections from any device; the page says where. It doesn't show which game is running.
+- **Switch and Switch 2.** Shows whether it's on the Wi-Fi. Nintendo doesn't let other apps control it.
+- **Scenes and reminders cover every console.** Movie night rests the ones in the movie room, Bedtime and Leaving rest them all, and "still on" names each one. A Switch is left alone.
+- Your PS4 keeps its address, room and pairing.
+
 ## New in 0.8.0: More cameras
 
 - **Ring.** Cameras and doorbells with their last picture, motion and rings at the door, in Settings › Hub › Ring. Sign in once with the code Ring sends.

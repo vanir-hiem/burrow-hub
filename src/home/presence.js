@@ -40,4 +40,4 @@ async function tick() {
 function view() { return Object.fromEntries(people().map(p => [p.id, { home: st[p.id]?.home ?? null, since: st[p.id]?.since || null, seen: st[p.id]?.seen || null, tracked: !!(p.ip || p.mac) }])); }
 function start(c) { people = c.people; store = c.store; onChange = c.onChange || onChange; clearInterval(t); tick().catch(() => {}); t = setInterval(() => tick().catch(() => {}), 60e3); }
 function stop() { clearInterval(t); }
-module.exports = { start, stop, tick, view, arpTable };
+module.exports = { start, stop, tick, view, arpTable, ping };

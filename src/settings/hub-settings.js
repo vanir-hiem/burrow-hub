@@ -1,9 +1,9 @@
 // Settings › Hub (approved Hub mock-up v4): the smart home screen on the TV above the desk. Turn it on, pick the
 // screen, night dim, TV care, the household view, automations, people (colour, phone), calendars, and pair
-// Hue, the cameras (Blink, Ring, Reolink, Nest), the TVs and the PS4. Loads after shell.js. Saves straight away; there is no Save button here.
+// Hue, the cameras (Blink, Ring, Reolink, Nest), the TVs and the game consoles. Loads after shell.js. Saves straight away; there is no Save button here.
 (() => {
   const box = $('#hub-set'); if (!box) return;
-  let v = null, shows = null, places = null, found = null, calUrl = '', calName = '', calErr = '', calWho = 'both', newName = '', busy = false, blEmail = '', newTv = { brand: 'sony', room: '', name: '', ip: '' }, tvErr = '', tvsFound = null;
+  let v = null, shows = null, places = null, found = null, calUrl = '', calName = '', calErr = '', calWho = 'both', newName = '', busy = false, blEmail = '', newTv = { brand: 'sony', room: '', name: '', ip: '' }, tvErr = '', tvsFound = null, newCo = { type: 'ps5', room: '', name: '', ip: '' }, coErr = '', cosFound = null;
   const cf = { ringEmail: '', reoName: '', reoIp: '', reoUser: '', nestClient: '', nestProject: '' }; // the camera boxes, kept through repaints (never passwords)
   const camRooms = (list) => (list.length ? `<div class="form">${list.map(c => `<label>${esc(c.name)}</label>${sel(`camroom-${c.id}`, [['', 'Pick a room'], ...rooms()], c.room || '').replace('<select', `<select data-cam="${esc(c.id)}"`)}`).join('')}</div>` : '');
   const dot = (ok) => `<span class="sdot ${ok === true ? 'ok' : ok === false ? 'bad' : 'idle'}"></span>`;
@@ -16,6 +16,18 @@
     samsung: { name: 'Samsung', pairs: true, help: 'Samsung TVs from 2016 on. Turn the TV on, press Pair here, then pick Allow with the TV remote. So the Hub can turn it on, also turn on "Power On with Mobile" in the TV\'s network settings, under Expert Settings.' },
     lg: { name: 'LG', pairs: true, help: 'LG webOS TVs, 2014 on. Turn the TV on, press Pair here, then accept with the TV remote. So the Hub can turn it on, also turn on "Turn on via Wi-Fi" (older TVs: "Mobile TV On") in the TV\'s General settings.' },
     roku: { name: 'Roku', help: 'On the Roku: Settings › System › Advanced system settings › Control by mobile apps, and pick Enabled. So the Hub can turn a Roku TV on, also turn on Fast TV Start under Settings › System › Power.' }
+  };
+  const POWER = { on: 'on', rest: 'rest mode', off: 'off', wifi: 'on the Wi-Fi', away: 'not on the Wi-Fi', unknown: 'not answering' };
+  const NINTENDO = 'Nintendo doesn\'t let other apps control a Switch, so the Hub only shows whether it\'s on the Wi-Fi. Its address is in System Settings › Internet. A sleeping Switch can stay on the Wi-Fi; to stop that, turn off "Maintain Internet Connection in Sleep Mode" under Sleep Mode.';
+  const CONSOLES = {
+    ps5: { name: 'PS5', help: 'Shows whether it\'s on, wakes it and puts it to rest. First turn on Settings › System › Remote Play on the PS5, and both network options under Power Saving › Features Available in Rest Mode. After adding it you pair it once.' },
+    ps4: { name: 'PS4', help: 'Shows what\'s playing, wakes it and puts it to rest. After adding it you pair it once, with the PS4 Second Screen app on a phone.' },
+    xbox: { name: 'Xbox One or Series X/S', help: 'Turns it on and off and shows which it is, but not the game. Add it while it\'s on. On the Xbox, pick Sleep under Settings › General › Power options, and "Allow connections from any device" under Devices & connections › Remote features › Xbox app preferences.' },
+    switch: { name: 'Switch', help: NINTENDO }, switch2: { name: 'Switch 2', help: NINTENDO }
+  };
+  const PAIR = {
+    ps4: { start: 'Pairing lets the Hub wake the PS4 and put it to rest. Turn the PS4 on, press Pair, then follow the two steps.', app: 'Waiting: open the <b>PS4 Second Screen</b> app on a phone on the same Wi-Fi and pick <b>Burrow Buddy</b>.', pin: 'On the PS4: Settings › Mobile App Connection Settings › Add Device shows the code.' },
+    ps5: { start: 'Pairing lets the Hub wake the PS5 and put it to rest. Turn the PS5 on and press Pair: Sony\'s sign-in page opens in your browser.', address: 'Sign in with the account you use on the PS5. You end on a nearly empty page: copy its whole address and paste it here straight away. The Hub never sees your password and doesn\'t keep the sign-in.', pin: 'On the PS5: Settings › System › Remote Play › Link Device shows the code.' }
   };
   const HOW = { email: 'email', sms: 'text', whatsapp: 'WhatsApp', voice: 'phone call', totp: 'authenticator app', push: 'Blink app' };
 
@@ -47,7 +59,20 @@
         ${tvErr ? `<p class="small" role="alert">${dot(false)} ${esc(tvErr)}</p>` : ''}
         ${tvsFound ? (tvsFound.length ? `<div class="row">${tvsFound.map((t, i) => `<button class="bu-btn2 small" data-h="tvpick" data-i="${i}">${esc(t.name || BRANDS[t.brand].name)} · ${esc(BRANDS[t.brand].name)} · ${esc(t.ip)}</button>`).join('')}</div>` : '<p class="muted small">No new TVs answered. Turn the TV on, check it\'s on the same network as this PC, and try again. Its address is also in its own network settings.</p>') : ''}
         <p class="muted small">${BRANDS[newTv.brand].help}</p>` : `<p class="muted small">The Hub has room for ${v.maxTvs} TVs.</p>`;
-    const p4 = v.ps4 || {}, pr = p4.pairing;
+    const cons = v.consoles.map((c) => { const pr = c.pairing || {}, id = esc(c.id), field = (k, label, hold, extra = '') => `<label for="${k}-${id}">${label}</label><span class="row" style="margin:0;grid-column:span 3"><input class="bu-field" id="${k}-${id}" autocomplete="off" placeholder="${hold}" style="flex:1" ${extra}><button class="bu-btn small" data-h="co${k}" data-id="${id}">${k === 'pin' ? 'Pair' : 'Next'}</button></span>`;
+      return `<div class="form hg" data-id="${id}" style="grid-template-columns:110px 1fr 70px 1fr;margin-bottom:14px">
+        <label>${dot(c.ip ? c.ok : null)} Name</label><input class="bu-field" data-f="name" value="${esc(c.name)}" maxlength="30" aria-label="Console name"><label>Room</label>${sel(`coroom-${c.id}`, rooms(), c.room).replace('<select', '<select data-f="room" aria-label="Room"')}
+        <label>Console</label><span>${esc(c.typeName)} · ${POWER[c.power]}${c.needsPairing ? (c.paired ? ' · paired' : ' · not paired') : ''}</span><label>Address</label><input class="bu-field" data-f="ip" value="${esc(c.ip || '')}" placeholder="192.168.1.70" aria-label="Address">
+        ${pr.step === 'address' ? field('address', 'Address you ended on', 'https://remoteplay.dl.playstation.net/…') : pr.step === 'pin' ? field('pin', '8-digit code', '12345678', 'inputmode="numeric" maxlength="9"') : ''}
+        <span></span><span class="row" style="margin:0;grid-column:span 3">${!c.needsPairing ? '' : c.paired || pr.step === 'pin' || pr.step === 'address' ? `<button class="bu-btn2 small" data-h="counpair" data-id="${id}">${c.paired ? 'Forget pairing' : 'Start over'}</button>` : pr.step === 'app' ? '' : `<button class="bu-btn small" data-h="copair" data-id="${id}" ${c.ip ? '' : 'disabled'}>Pair</button>`}<button class="bu-btn2 small" data-h="codel" data-id="${id}">Remove</button></span>
+        ${c.needsPairing && !c.paired ? `<span></span><p class="muted small" style="margin:0;grid-column:span 3">${pr.step === 'failed' ? `${esc(pr.msg)} ` : ''}${PAIR[c.type][pr.step] || PAIR[c.type].start}</p>` : c.type === 'xbox' && c.locked ? `<span></span><p class="muted small" style="margin:0;grid-column:span 3">The Hub can turn it on but not off yet. On the Xbox: Settings › Devices & connections › Remote features › Xbox app preferences, and pick "Allow connections from any device".</p>` : ''}</div>`; }).join('');
+    const addCo = v.consoles.length < v.maxConsoles ? `<div class="label" style="margin-top:10px">Add a console</div><div class="form" style="grid-template-columns:110px 1fr 70px 1fr">
+          <label for="conew-type">Console</label>${sel('conew-type', Object.entries(CONSOLES).map(([k, x]) => [k, x.name]), newCo.type).replace('<select', '<select data-newco="type"')}<label for="conew-room">Room</label>${sel('conew-room', rooms(), newCo.room).replace('<select', '<select data-newco="room"')}
+          <label for="conew-name">Name</label><input class="bu-field" id="conew-name" data-newco="name" value="${esc(newCo.name)}" maxlength="30" placeholder="${CONSOLES[newCo.type].name.split(' or')[0]}"><label for="conew-ip">Address</label><input class="bu-field" id="conew-ip" data-newco="ip" value="${esc(newCo.ip)}" placeholder="192.168.1.70"></div>
+        <div class="row"><button class="bu-btn small" data-h="coadd">Add console</button><button class="bu-btn2 small" data-h="cofind">Find consoles</button></div>
+        ${coErr ? `<p class="small" role="alert">${dot(false)} ${esc(coErr)}</p>` : ''}
+        ${cosFound ? (cosFound.length ? `<div class="row">${cosFound.map((c, i) => `<button class="bu-btn2 small" data-h="copick" data-i="${i}">${esc(c.name)} · ${esc(CONSOLES[c.type].name)} · ${esc(c.ip)}</button>`).join('')}</div>` : '<p class="muted small">No new consoles answered. Turn the console on, check it\'s on the same network as this PC, and try again. A Switch never answers: type its address.</p>') : ''}
+        <p class="muted small">${CONSOLES[newCo.type].help}</p>` : `<p class="muted small">The Hub has room for ${v.maxConsoles} consoles.</p>`;
     const b = v.blink || {}, rg = v.ring, ro = v.reolink, ne = v.nest;
     box.innerHTML = `
       <div class="bu-card card"><h3>Hub on the TV <small>${h.enabled ? (shows?.shown ? 'showing' : 'hidden') : 'off'}</small></h3>
@@ -67,7 +92,7 @@
         ${chk('au-patioSun', a.patioSun !== false, 'Patio light follows the sun', 'On at sunset, off with Bedtime')}
         ${chk('au-lightsFollow', a.lightsFollow !== false, 'Lights follow the movie', 'After dark: 15% while a TV plays Jellyfin, 40% on pause')}
         ${chk('au-leftOn', a.leftOn !== false, 'Anything left on at 1 AM?', 'Your buddy asks, with a Bedtime button')}
-        ${chk('au-ps4Nudge', a.ps4Nudge !== false, 'PS4 bedtime nudge', 'After 11 PM when a game has run over an hour today')}
+        ${chk('au-ps4Nudge', a.ps4Nudge !== false, 'Game bedtime nudge', 'After 11 PM when a PlayStation game has run over an hour today')}
         ${chk('au-welcome', a.welcome !== false, 'Welcome home recap', 'When someone gets home after 45 minutes or more out')}
       </div>
       <div class="bu-card card"><h3>People <small>colours on the calendar, who's home from your phones</small></h3>
@@ -137,13 +162,7 @@
         ${ne.error ? `<p class="warnline">${esc(ne.error)}</p>` : ''}
       </div>
       <div class="bu-card card"><h3>TVs <small>Sony, Samsung, LG and Roku</small></h3><p class="muted small">Give each TV a fixed address on the router, so the Hub keeps finding it.</p>${tvs || '<p class="muted">No TVs yet. Add one below.</p>'}${addTv}</div>
-      <div class="bu-card card"><h3>PS4 <small>${dot(h.ps4?.ip ? p4.ok : null)} ${h.ps4?.ip ? `${p4.power || '…'}${p4.paired ? ' · paired' : ''}` : 'not set up'}</small></h3>
-        <div class="form"><label>Address</label><input class="bu-field" id="ps4-ip" value="${esc(h.ps4?.ip || '')}" placeholder="192.168.1.70"><label>Room</label>${sel('ps4-room', rooms(), h.ps4?.room)}</div>
-        ${p4.paired ? '<div class="row"><button class="bu-btn2 small" data-h="ps4forget">Forget pairing</button></div>'
-          : pr?.step === 'pin' ? `<div class="form"><label>8-digit code</label><span class="row" style="margin:0"><input class="bu-field" id="ps4-pin" inputmode="numeric" maxlength="8" style="flex:1"><button class="bu-btn small" data-h="ps4pin">Pair</button></span></div><p class="muted small">On the PS4: Settings › Mobile App Connection Settings › Add Device shows the code.</p>`
-          : pr?.step === 'app' ? '<p>Waiting: open the <b>PS4 Second Screen</b> app on a phone on the same Wi-Fi and pick <b>Burrow Buddy</b>.</p>'
-          : `<div class="row"><button class="bu-btn small" data-h="ps4pair" ${h.ps4?.ip ? '' : 'disabled'}>Pair</button></div><p class="muted small">Pairing lets the Hub wake the PS4 and put it to rest. Turn the PS4 on, press Pair, then follow the two steps. ${pr?.step === 'failed' ? esc(pr.msg) : ''}</p>`}
-      </div>`;
+      <div class="bu-card card"><h3>Game consoles <small>PlayStation, Xbox and Switch</small></h3><p class="muted small">Give each console a fixed address on the router, so the Hub keeps finding it.</p>${cons || '<p class="muted">No consoles yet. Add one below.</p>'}${addCo}</div>`;
   }
   async function load() { [v, shows] = await Promise.all([api.invoke('homeSetup', {}), api.invoke('homeSetup', { op: 'displays' })]); paint(); }
   async function run(arg) { if (busy) return; busy = true; try { const r = await api.invoke('homeSetup', arg); if (r?.msg) toast(r.msg); if (r?.home) v = r; return r; } finally { busy = false; paint(); } }
@@ -161,16 +180,17 @@
     if (id === 'hub-magnetic') return save({ magnetic: t.checked });
     if (id.startsWith('au-')) return save({ auto: { [id.slice(3)]: t.checked } });
     if (t.dataset.cam) return save({ cameraRooms: { ...v.home.cameraRooms, [t.dataset.cam]: t.value } });
-    if (id === 'ps4-ip' || id === 'ps4-room') return save({ ps4: { ip: $('#ps4-ip').value.trim(), room: $('#ps4-room').value } });
+    const hg = t.closest('.hg'); if (hg && t.dataset.f) return save({ consoles: v.consoles.map((x) => (x.id === hg.dataset.id ? { ...x, [t.dataset.f]: t.value.trim() } : x)) });
     if (id === 'cal-who') { calWho = t.value; return; }
     const hc = t.closest('.hc'); if (hc) return run({ op: 'calSet', id: hc.dataset.id, [t.dataset.c]: t.value.trim() });
     const hp = t.closest('.hp'), ht = t.closest('.ht');
+    if (t.dataset.newco) { newCo[t.dataset.newco] = t.value; if (t.dataset.newco === 'type') paint(); return; }
     if (t.dataset.new) { newTv[t.dataset.new] = t.value; if (t.dataset.new === 'brand') paint(); return; }
     if (hp && t.dataset.f) return save({ people: v.home.people.map((p, i) => (i === +hp.dataset.i ? { ...p, [t.dataset.f]: t.value.trim() } : p)) });
     if (ht && t.dataset.f) return save({ tvs: v.home.tvs.map((x) => (x.id === ht.dataset.id ? { ...x, [t.dataset.f]: t.value.trim() } : x)) });
   });
   // kept as you type, so a repaint or a link that didn't work never empties the boxes
-  box.addEventListener('input', (e) => { const t = e.target; if (t.dataset.cf) cf[t.dataset.cf] = t.value; if (t.id === 'cal-url') calUrl = t.value; if (t.id === 'cal-name') calName = t.value; if (t.dataset.new) newTv[t.dataset.new] = t.value; if (t.id === 'person-new') newName = t.value; });
+  box.addEventListener('input', (e) => { const t = e.target; if (t.dataset.cf) cf[t.dataset.cf] = t.value; if (t.id === 'cal-url') calUrl = t.value; if (t.id === 'cal-name') calName = t.value; if (t.dataset.new) newTv[t.dataset.new] = t.value; if (t.dataset.newco) newCo[t.dataset.newco] = t.value; if (t.id === 'person-new') newName = t.value; });
   box.addEventListener('click', async (e) => {
     const t = e.target.closest('[data-h]'); if (!t) return; const op = t.dataset.h; t.disabled = true;
     try {
@@ -206,9 +226,14 @@
       if (op === 'tvfind') { t.textContent = 'Looking…'; const r = await api.invoke('homeSetup', { op: 'tvFind' }); tvsFound = r?.found || []; paint(); }
       if (op === 'tvpick') { const f = tvsFound[+t.dataset.i]; newTv = { ...newTv, brand: f.brand, name: f.name, ip: f.ip }; tvErr = ''; paint(); $('#tvnew-name')?.focus(); }
       if (op === 'tvdel') { const x = v.home.tvs.find(y => y.id === t.dataset.id); if (x && confirm(`Remove ${x.name} from the Hub? Its key goes too, so you would pair it again to bring it back.`)) await run({ op: 'tvRemove', id: x.id }); }
-      if (op === 'ps4pair') { await run({ op: 'ps4Pair' }); setTimeout(load, 4000); }
-      if (op === 'ps4pin') await run({ op: 'ps4Pin', pin: $('#ps4-pin').value });
-      if (op === 'ps4forget' && confirm('Forget the PS4 pairing?')) await run({ op: 'ps4Forget' });
+      if (op === 'coadd') { const r = await run({ op: 'consoleAdd', ...newCo, type: $('#conew-type').value, room: $('#conew-room').value }); if (!r) return; coErr = r.ok ? '' : r.msg; if (r.ok) { cosFound = cosFound && cosFound.filter(x => x.ip !== newCo.ip.trim()); newCo = { ...newCo, name: '', ip: '' }; } paint(); }
+      if (op === 'cofind') { t.textContent = 'Looking…'; const r = await api.invoke('homeSetup', { op: 'consoleFind' }); cosFound = r?.found || []; paint(); }
+      if (op === 'copick') { const f = cosFound[+t.dataset.i]; newCo = { ...newCo, type: f.type, name: f.name, ip: f.ip }; coErr = ''; paint(); $('#conew-name')?.focus(); }
+      if (op === 'copair') { await run({ op: 'consolePair', id: t.dataset.id }); setTimeout(load, 4000); }
+      if (op === 'coaddress') await run({ op: 'consoleAddress', id: t.dataset.id, address: $(`#address-${t.dataset.id}`).value });
+      if (op === 'copin') { toast('Asking the console…'); await run({ op: 'consolePin', id: t.dataset.id, pin: $(`#pin-${t.dataset.id}`).value }); }
+      if (op === 'counpair') { const x = v.consoles.find(y => y.id === t.dataset.id); if (x && (!x.paired || confirm(`Forget the pairing with ${x.name}?`))) await run({ op: 'consoleForget', id: x.id }); }
+      if (op === 'codel') { const x = v.consoles.find(y => y.id === t.dataset.id); if (x && confirm(`Remove ${x.name} from the Hub?${x.paired && x.needsPairing ? ' Its pairing goes too, so you would pair it again to bring it back.' : ''}`)) await run({ op: 'consoleRemove', id: x.id }); }
     } finally { t.disabled = false; }
   });
   window.onHubSettings = () => load();
