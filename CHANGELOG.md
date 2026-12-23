@@ -2,6 +2,15 @@
 
 Each release's notes. The release workflow publishes the section that matches the version.
 
+## New in 0.7.0: More TVs
+
+- **Add and remove TVs.** The Hub has room for four, in Settings › Hub › TVs. **Find TVs** looks for them on your network, so you don't have to hunt for an address.
+- **Samsung, LG and Roku next to Sony.** Turn them on and off, switch inputs, open Jellyfin or YouTube, and change the volume. Samsung (2016 on) and LG (2014 on) pair by picking Allow on the TV. A Roku needs one setting, which the page names. Your Sony TVs and their keys carry over as they are.
+- **Samsung and Roku only turn the volume up and down.** They don't tell the Hub how loud they are.
+- **Turning a TV on now waits until it's really on**, and says which TV setting to check when it doesn't wake.
+- **The TV screen fits up to four TVs**, and long input names no longer push the volume buttons off the card.
+- The new brands were tested against stand-ins, not real TVs yet.
+
 ## New in 0.6.0: People and calendars
 
 - **Add and remove people.** The Hub has room for six. Each new person gets their own colour. Removing someone takes their calendars off the Hub and leaves shared calendars, chores and list items alone. The first person runs the Hub, so they stay, but can be renamed.

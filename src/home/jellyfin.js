@@ -22,9 +22,12 @@ async function poster(id) {
 const mins = (ticks) => (ticks ? Math.round(ticks / 6e8) : null);
 // sessions on a TV: a session whose device name matches what the Hub was told (or the TV's name)
 async function sessions() { return (await j('/Sessions?activeWithinSeconds=1800').catch(() => [])) || []; }
+const WORDS = { sony: ['bravia', 'sony'], samsung: ['samsung', 'tizen'], lg: ['webos', 'lg '], roku: ['roku'] };
 function onTv(list, tv) {
-  const names = [tv.jfDevice, tv.name, 'bravia', 'sony'].filter(Boolean).map(s => String(s).toLowerCase());
-  return list.find(s => s.SupportsRemoteControl && names.some(n => String(s.DeviceName || '').toLowerCase().includes(n) || String(s.Client || '').toLowerCase().includes(n)));
+  const names = [tv.jfDevice, tv.name, ...(WORDS[tv.brand] || WORDS.sony)].filter(Boolean).map(s => String(s).toLowerCase());
+  const open = list.filter(s => s.SupportsRemoteControl);
+  for (const n of names) { const s = open.find(x => String(x.DeviceName || '').toLowerCase().includes(n) || String(x.Client || '').toLowerCase().includes(n)); if (s) return s; } // the surest name first
+  return undefined;
 }
 async function nowOn(tv) {
   const s = onTv(await sessions(), tv); if (!s?.NowPlayingItem) return s ? { session: s.Id, playing: null } : null;
@@ -61,4 +64,4 @@ async function play(tv, itemId, wake) {
   return { ok: true, msg: `Playing on ${tv.name}.` };
 }
 function init(c) { config = c; }
-module.exports = { init, nowOn, command, picks, play, sessions };
+module.exports = { init, nowOn, command, picks, play, sessions, _test: { onTv } };

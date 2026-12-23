@@ -11,7 +11,7 @@ allowed or blocked, goes in a 90-day activity log.
 | --- | --- |
 | **Built** | Dec 5 to Dec 8, 2026, as part of Burrow Buddy (0.19.0 Hub mode; 0.25.0 permissions and activity log) |
 | **Stack** | Electron 33, plain JavaScript, [burrow-core](https://github.com/vanir-hiem/burrow-core) for settings, encrypted keys and notifications, [burrow-ui](https://github.com/vanir-hiem/burrow-ui) for the look |
-| **Devices** | Philips Hue, Sony Bravia TVs (IP control), PS4 (Second Screen protocol), Blink cameras, Jellyfin, National Weather Service, calendars from Google, iCloud, Outlook and Proton (iCal links) |
+| **Devices** | Philips Hue, Sony, Samsung, LG and Roku TVs (over the home network), PS4 (Second Screen protocol), Blink cameras, Jellyfin, National Weather Service, calendars from Google, iCloud, Outlook and Proton (iCal links) |
 | **My role** | Product owner: requirements, every design decision, review and acceptance of every change. Built by directing Claude Code (see [How this was built](#how-this-was-built)). |
 
 ## The problem
@@ -52,7 +52,7 @@ and the result. Kept 90 days on the PC, with CSV export. It never stores camera 
 (addresses are blanked before a row is written).
 
 ## Security
-- Device keys (Hue, Sony, PS4, Blink) are encrypted with the OS keychain through burrow-core and never written to settings, logs or exports. The Blink password is sent to Blink once and never saved; only its sign-in token is kept, encrypted.
+- Device keys (Hue, TVs, PS4, Blink) are encrypted with the OS keychain through burrow-core and never written to settings, logs or exports. The Blink password is sent to Blink once and never saved; only its sign-in token is kept, encrypted.
 - Device checks only read.
 - Updates come only from this repo's releases, only when you press Update, and are installed only if they match the published SHA-256.
 - The Hub window and the settings window each get a narrow bridge (Electron context isolation, no Node in the page, navigation and new windows blocked).
@@ -63,7 +63,7 @@ and the result. Kept 90 days on the PC, with CSV export. It never stores camera 
 flowchart LR
   subgraph PC["This PC (Electron main process)"]
     H[src/home<br/>devices, scenes,<br/>automations] --> P{perms.cell}
-    P -->|allowed| D[Hue · Sony · PS4 · Blink]
+    P -->|allowed| D[Hue · TVs · PS4 · Blink]
     P -->|every action| A[(Activity log<br/>90 days)]
     C[burrow-core<br/>settings · encrypted keys] --> H
   end

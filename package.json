@@ -1,6 +1,6 @@
 {
   "name": "burrow-hub",
-  "version": "0.6.0",
+  "version": "0.7.0",
   "description": "Smart home screen for a TV or second monitor, with per-person permissions and a 90-day activity log.",
   "main": "src/main.js",
   "scripts": {
@@ -15,7 +15,8 @@
   "dependencies": {
     "burrow-core": "github:vanir-hiem/burrow-core#v1.2.0",
     "burrow-ui": "github:vanir-hiem/burrow-ui#v0.1.0",
-    "playactor": "0.5.0"
+    "playactor": "0.5.0",
+    "ws": "^8.23.4"
   },
   "devDependencies": {
     "electron": "33.4.11"

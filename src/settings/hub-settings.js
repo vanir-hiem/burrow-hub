@@ -1,14 +1,20 @@
 // Settings › Hub (approved Hub mock-up v4): the smart home screen on the TV above the desk. Turn it on, pick the
 // screen, night dim, TV care, the household view, automations, people (colour, phone), calendars, and pair
-// Hue, Blink, both Sony TVs and the PS4. Loads after shell.js. Saves straight away; there is no Save button here.
+// Hue, Blink, the TVs and the PS4. Loads after shell.js. Saves straight away; there is no Save button here.
 (() => {
   const box = $('#hub-set'); if (!box) return;
-  let v = null, shows = null, places = null, found = null, calUrl = '', calName = '', calErr = '', calWho = 'both', newName = '', busy = false, blEmail = '';
+  let v = null, shows = null, places = null, found = null, calUrl = '', calName = '', calErr = '', calWho = 'both', newName = '', busy = false, blEmail = '', newTv = { brand: 'sony', room: '', name: '', ip: '' }, tvErr = '', tvsFound = null;
   const dot = (ok) => `<span class="sdot ${ok === true ? 'ok' : ok === false ? 'bad' : 'idle'}"></span>`;
   const sel = (id, opts, cur) => `<select class="bu-field" id="${id}">${opts.map(([k, t]) => `<option value="${esc(k)}" ${String(k) === String(cur) ? 'selected' : ''}>${esc(t)}</option>`).join('')}</select>`;
   const chk = (id, on, label, sub) => `<div class="lopt"><div><b>${esc(label)}</b>${sub ? `<small>${esc(sub)}</small>` : ''}</div><input type="checkbox" role="switch" class="bu-switch" aria-label="${esc(label)}" id="${id}" ${on ? 'checked' : ''}></div>`;
   const rooms = () => (v.home.rooms || []).map(r => [r, r]);
 
+  const BRANDS = {
+    sony: { name: 'Sony', help: 'On the TV: Settings › Network › Home network › IP control. Set Authentication to "Normal and Pre-Shared Key", type a key, and turn on Remote start. Then type the same key here.' },
+    samsung: { name: 'Samsung', pairs: true, help: 'Samsung TVs from 2016 on. Turn the TV on, press Pair here, then pick Allow with the TV remote. So the Hub can turn it on, also turn on "Power On with Mobile" in the TV\'s network settings, under Expert Settings.' },
+    lg: { name: 'LG', pairs: true, help: 'LG webOS TVs, 2014 on. Turn the TV on, press Pair here, then accept with the TV remote. So the Hub can turn it on, also turn on "Turn on via Wi-Fi" (older TVs: "Mobile TV On") in the TV\'s General settings.' },
+    roku: { name: 'Roku', help: 'On the Roku: Settings › System › Advanced system settings › Control by mobile apps, and pick Enabled. So the Hub can turn a Roku TV on, also turn on Fast TV Start under Settings › System › Power.' }
+  };
   const HOW = { email: 'email', sms: 'text', whatsapp: 'WhatsApp', voice: 'phone call', totp: 'authenticator app', push: 'Blink app' };
 
   function paint() {
@@ -23,12 +29,22 @@
     const cals = v.calendars.map(c => `<div class="form hc" data-id="${esc(c.id)}" style="grid-template-columns:1fr 1fr auto;margin-bottom:6px">
         <input class="bu-field" data-c="name" value="${esc(c.name)}" maxlength="40" aria-label="Calendar name">${sel(`calwho-${c.id}`, whose, c.who).replace('<select', '<select data-c="who" aria-label="Whose calendar"')}<button class="bu-btn2 small" data-h="caldel" data-id="${esc(c.id)}">Remove</button>
         ${c.error ? `<span class="small" style="grid-column:span 3">${dot(false)} ${esc(c.error)}</span>` : ''}</div>`).join('');
-    const tvs = h.tvs.map((t, i) => { const s = v.tvs.find(x => x.id === t.id) || {};
-      return `<div class="form ht" data-i="${i}" style="grid-template-columns:110px 1fr 70px 1fr;margin-bottom:6px">
-        <label>${dot(t.ip ? s.ok : null)} Name</label><input class="bu-field" data-f="name" value="${esc(t.name)}"><label>Room</label>${sel(`tvroom${i}`, rooms(), t.room).replace('<select', '<select data-f="room"')}
-        <label>Address</label><input class="bu-field" data-f="ip" value="${esc(t.ip || '')}" placeholder="192.168.1.60"><label>Jellyfin</label><input class="bu-field" data-f="jfDevice" value="${esc(t.jfDevice || '')}" placeholder="device name (optional)">
-        <label>Pre-shared key</label><span class="row" style="margin:0;grid-column:span 3"><input class="bu-field" type="password" data-psk="${esc(t.id)}" placeholder="${s.keySet ? 'Set · type a new one to change it' : 'The key you typed on the TV'}" style="flex:1"><button class="bu-btn small" data-h="tvkey" data-id="${esc(t.id)}">Save key</button><button class="bu-btn2 small" data-h="tvtest" data-id="${esc(t.id)}" ${t.ip ? '' : 'disabled'}>Test</button></span>
-        ${s.error ? `<span></span><span class="muted small" style="grid-column:span 3">${esc(s.error)}</span>` : ''}</div>`; }).join('');
+    const brands = Object.entries(BRANDS).map(([k, b]) => [k, b.name]);
+    const tvs = h.tvs.map((t) => { const s = v.tvs.find(x => x.id === t.id) || {}, brand = BRANDS[t.brand] ? t.brand : 'sony', B = BRANDS[brand], ready = brand === 'roku' ? s.ok : s.keySet;
+      return `<div class="form ht" data-id="${esc(t.id)}" style="grid-template-columns:110px 1fr 70px 1fr;margin-bottom:14px">
+        <label>${dot(t.ip ? s.ok : null)} Name</label><input class="bu-field" data-f="name" value="${esc(t.name)}" maxlength="30" aria-label="TV name"><label>Room</label>${sel(`tvroom-${t.id}`, rooms(), t.room).replace('<select', '<select data-f="room" aria-label="Room"')}
+        <label>Brand</label>${sel(`tvbrand-${t.id}`, brands, brand).replace('<select', '<select data-f="brand" aria-label="Brand"')}<label>Address</label><input class="bu-field" data-f="ip" value="${esc(t.ip || '')}" placeholder="192.168.1.60" aria-label="Address">
+        <label>Jellyfin</label><input class="bu-field" data-f="jfDevice" value="${esc(t.jfDevice || '')}" placeholder="device name (optional)" aria-label="Jellyfin device name" style="grid-column:span 3">
+        ${brand === 'sony' ? `<label>Pre-shared key</label><span class="row" style="margin:0;grid-column:span 3"><input class="bu-field" type="password" data-psk="${esc(t.id)}" aria-label="Pre-shared key" placeholder="${s.keySet ? 'Set · type a new one to change it' : 'The key you typed on the TV'}" style="flex:1"><button class="bu-btn small" data-h="tvkey" data-id="${esc(t.id)}">Save key</button></span>` : ''}
+        <span></span><span class="row" style="margin:0;grid-column:span 3">${B.pairs ? `<button class="${s.keySet ? 'bu-btn2 small' : 'bu-btn small'}" data-h="tvpair" data-id="${esc(t.id)}" ${t.ip ? '' : 'disabled'}>${s.keySet ? 'Pair again' : 'Pair'}</button>` : ''}<button class="bu-btn2 small" data-h="tvtest" data-id="${esc(t.id)}" ${t.ip ? '' : 'disabled'}>Test</button><button class="bu-btn2 small" data-h="tvdel" data-id="${esc(t.id)}">Remove</button></span>
+        ${s.error ? `<span></span><span class="muted small" style="grid-column:span 3">${esc(s.error)}</span>` : ''}${t.ip && !ready ? `<span></span><span class="muted small" style="grid-column:span 3">${B.help}</span>` : ''}</div>`; }).join('');
+    const addTv = h.tvs.length < v.maxTvs ? `<div class="label" style="margin-top:10px">Add a TV</div><div class="form" style="grid-template-columns:110px 1fr 70px 1fr">
+          <label for="tvnew-brand">Brand</label>${sel('tvnew-brand', brands, newTv.brand).replace('<select', '<select data-new="brand"')}<label for="tvnew-room">Room</label>${sel('tvnew-room', rooms(), newTv.room).replace('<select', '<select data-new="room"')}
+          <label for="tvnew-name">Name</label><input class="bu-field" id="tvnew-name" data-new="name" value="${esc(newTv.name)}" maxlength="30" placeholder="Living room TV"><label for="tvnew-ip">Address</label><input class="bu-field" id="tvnew-ip" data-new="ip" value="${esc(newTv.ip)}" placeholder="192.168.1.60"></div>
+        <div class="row"><button class="bu-btn small" data-h="tvadd">Add TV</button><button class="bu-btn2 small" data-h="tvfind">Find TVs</button></div>
+        ${tvErr ? `<p class="small" role="alert">${dot(false)} ${esc(tvErr)}</p>` : ''}
+        ${tvsFound ? (tvsFound.length ? `<div class="row">${tvsFound.map((t, i) => `<button class="bu-btn2 small" data-h="tvpick" data-i="${i}">${esc(t.name || BRANDS[t.brand].name)} · ${esc(BRANDS[t.brand].name)} · ${esc(t.ip)}</button>`).join('')}</div>` : '<p class="muted small">No new TVs answered. Turn the TV on, check it\'s on the same network as this PC, and try again. Its address is also in its own network settings.</p>') : ''}
+        <p class="muted small">${BRANDS[newTv.brand].help}</p>` : `<p class="muted small">The Hub has room for ${v.maxTvs} TVs.</p>`;
     const p4 = v.ps4 || {}, pr = p4.pairing;
     const b = v.blink || {};
     box.innerHTML = `
@@ -92,7 +108,7 @@
              <p class="muted small">The password is only sent to Blink and never saved; Burrow Hub keeps the sign-in token, encrypted. Blink has no official way in, so Amazon can break this.</p>`}
         ${b.error ? `<p class="warnline">${esc(b.error)}</p>` : ''}
       </div>
-      <div class="bu-card card"><h3>Sony TVs</h3><p class="muted small">On each TV: Settings › Network › Home network › IP control: Authentication "Normal and Pre-Shared Key", set a key, and turn on Remote start. Give the TV a fixed address on the router.</p>${tvs}</div>
+      <div class="bu-card card"><h3>TVs <small>Sony, Samsung, LG and Roku</small></h3><p class="muted small">Give each TV a fixed address on the router, so the Hub keeps finding it.</p>${tvs || '<p class="muted">No TVs yet. Add one below.</p>'}${addTv}</div>
       <div class="bu-card card"><h3>PS4 <small>${dot(h.ps4?.ip ? p4.ok : null)} ${h.ps4?.ip ? `${p4.power || '…'}${p4.paired ? ' · paired' : ''}` : 'not set up'}</small></h3>
         <div class="form"><label>Address</label><input class="bu-field" id="ps4-ip" value="${esc(h.ps4?.ip || '')}" placeholder="192.168.1.70"><label>Room</label>${sel('ps4-room', rooms(), h.ps4?.room)}</div>
         ${p4.paired ? '<div class="row"><button class="bu-btn2 small" data-h="ps4forget">Forget pairing</button></div>'
@@ -121,11 +137,12 @@
     if (id === 'cal-who') { calWho = t.value; return; }
     const hc = t.closest('.hc'); if (hc) return run({ op: 'calSet', id: hc.dataset.id, [t.dataset.c]: t.value.trim() });
     const hp = t.closest('.hp'), ht = t.closest('.ht');
+    if (t.dataset.new) { newTv[t.dataset.new] = t.value; if (t.dataset.new === 'brand') paint(); return; }
     if (hp && t.dataset.f) return save({ people: v.home.people.map((p, i) => (i === +hp.dataset.i ? { ...p, [t.dataset.f]: t.value.trim() } : p)) });
-    if (ht && t.dataset.f) return save({ tvs: v.home.tvs.map((x, i) => (i === +ht.dataset.i ? { ...x, [t.dataset.f]: t.value.trim() } : x)) });
+    if (ht && t.dataset.f) return save({ tvs: v.home.tvs.map((x) => (x.id === ht.dataset.id ? { ...x, [t.dataset.f]: t.value.trim() } : x)) });
   });
   // kept as you type, so a repaint or a link that didn't work never empties the boxes
-  box.addEventListener('input', (e) => { const t = e.target; if (t.id === 'cal-url') calUrl = t.value; if (t.id === 'cal-name') calName = t.value; if (t.id === 'person-new') newName = t.value; });
+  box.addEventListener('input', (e) => { const t = e.target; if (t.id === 'cal-url') calUrl = t.value; if (t.id === 'cal-name') calName = t.value; if (t.dataset.new) newTv[t.dataset.new] = t.value; if (t.id === 'person-new') newName = t.value; });
   box.addEventListener('click', async (e) => {
     const t = e.target.closest('[data-h]'); if (!t) return; const op = t.dataset.h; t.disabled = true;
     try {
@@ -147,6 +164,11 @@
       if (op === 'blinkout' && confirm('Sign out of Blink? The cameras leave the Hub until you sign in again.')) await run({ op: 'blinkOut' });
       if (op === 'tvkey') await run({ op: 'tvKey', id: t.dataset.id, key: box.querySelector(`[data-psk="${t.dataset.id}"]`).value });
       if (op === 'tvtest') await run({ op: 'tvTest', id: t.dataset.id });
+      if (op === 'tvpair') { toast('Look at the TV and pick Allow.'); await run({ op: 'tvPair', id: t.dataset.id }); }
+      if (op === 'tvadd') { const r = await run({ op: 'tvAdd', ...newTv, room: $('#tvnew-room').value }); if (!r) return; tvErr = r.ok ? '' : r.msg; if (r.ok) { tvsFound = tvsFound && tvsFound.filter(x => x.ip !== newTv.ip.trim()); newTv = { ...newTv, name: '', ip: '' }; } paint(); }
+      if (op === 'tvfind') { t.textContent = 'Looking…'; const r = await api.invoke('homeSetup', { op: 'tvFind' }); tvsFound = r?.found || []; paint(); }
+      if (op === 'tvpick') { const f = tvsFound[+t.dataset.i]; newTv = { ...newTv, brand: f.brand, name: f.name, ip: f.ip }; tvErr = ''; paint(); $('#tvnew-name')?.focus(); }
+      if (op === 'tvdel') { const x = v.home.tvs.find(y => y.id === t.dataset.id); if (x && confirm(`Remove ${x.name} from the Hub? Its key goes too, so you would pair it again to bring it back.`)) await run({ op: 'tvRemove', id: x.id }); }
       if (op === 'ps4pair') { await run({ op: 'ps4Pair' }); setTimeout(load, 4000); }
       if (op === 'ps4pin') await run({ op: 'ps4Pin', pin: $('#ps4-pin').value });
       if (op === 'ps4forget' && confirm('Forget the PS4 pairing?')) await run({ op: 'ps4Forget' });

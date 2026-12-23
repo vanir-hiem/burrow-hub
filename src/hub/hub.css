@@ -58,7 +58,10 @@ html,body{height:100%;overflow:hidden;font:15px/1.5 var(--bu-font);user-select:n
 .pills{display:flex;gap:6px;flex-wrap:wrap;margin-top:6px}.pill{font-size:13px}
 .dev.off .pills.tvp,.dev.off .vol,.dev.setup .pills,.dev.setup .vol{display:none}
 .vol{display:flex;align-items:center;gap:8px;margin-top:8px}.vol span{font-weight:600;font-size:14px;min-width:20px}.vol button{padding:2px 9px}
-.tvp{align-items:center;flex-wrap:nowrap}.tvp .pill{white-space:nowrap}.tvp .vol{margin:0 0 0 auto;gap:5px}.tvp .vol .lb{display:none}
+.tvp{align-items:center;flex-wrap:nowrap}.tvp .pill{white-space:nowrap;flex:none}.tvp .long{display:block;overflow:hidden;text-overflow:ellipsis;flex:0 1 auto;min-width:44px}.dh .vol{margin:0;gap:5px;flex:none}.dh .vol .lb{display:none}
+.dh>div:not(.vol){min-width:0;white-space:nowrap}.dh>div:not(.vol)>*{overflow:hidden;text-overflow:ellipsis}.dh .bu-title{display:block}.dsub{white-space:nowrap;flex:none}
+/* three or four TVs: tighter rows, so Jellyfin still fits below; if it ever doesn't, the column scrolls */
+.many{gap:6px;overflow-y:auto;scrollbar-width:none}.many .dev{padding:4px 12px}.many .pw{width:28px;height:28px;font-size:15px}.many .dh>div:not(.vol){display:flex;align-items:baseline;gap:8px}.many .dh .bu-title{flex:0 1 auto}.many .dh small{flex:0 1000 auto}.many .pills{margin-top:3px}.many .jf{flex:1 0 auto}
 .jf{padding:8px 12px;display:flex;flex-direction:column;gap:6px;flex:1;min-height:0;overflow:hidden}.jf .ph .bu-title{font-size:18px}.jf .pills{margin-top:4px}
 .np{display:flex;gap:12px;align-items:center}.np small{display:block;font-size:13px}.np>div:last-child{flex:1;min-width:0}.np b{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .poster{width:58px;height:80px;border-radius:6px;display:grid;place-items:center;text-align:center;font-size:10px;color:#fffc;padding:4px;flex:none;border:1px solid #ffffff22;background:linear-gradient(160deg,#6b4a2a,#2a1a0e) center/cover no-repeat}
