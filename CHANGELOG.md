@@ -2,6 +2,15 @@
 
 Each release's notes. The release workflow publishes the section that matches the version.
 
+## New in 0.10.0: Arrange your Hub
+
+- **Move and resize the panels.** Press Arrange at the top right of the Hub, drag a panel to its new place and drag an edge to resize it. The others make room.
+- **Take panels off.** × removes one, and its button at the top brings it back.
+- **Undo and Usual layout** put things right. Done saves the layout, and so does leaving it alone for three minutes.
+- **Panels fit their size.** Low camera panels show up to three pictures in a row, narrow lists use one column, and a panel with more than fits scrolls.
+- The clock, weather, people and scenes stay at the top, and the night screen stays as it is.
+- Anyone at the Hub screen can arrange it. To stop that, change "Arrange the panels" under Who can do what.
+
 ## New in 0.9.0: More game consoles
 
 - **PS5, Xbox and Switch join the PS4.** Add and remove up to six consoles in Settings › Hub › Game consoles, each with its own name and room. Find consoles looks for PlayStations and Xboxes that are on.

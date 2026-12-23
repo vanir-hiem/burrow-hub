@@ -194,13 +194,14 @@ function night(v) {
 
 // ---------- render ----------
 function render() {
-  if (!V) return;
+  if (!V || Panels.busy()) return; // a panel being dragged stays under the finger
   const typing = document.activeElement && /INPUT|SELECT/.test(document.activeElement.tagName); if (typing) return; // don't wipe what's being typed
   const away = V.care && (V.people || []).some(p => p.tracked) && (V.people || []).filter(p => p.tracked).every(p => p.home === false);
   const hub = $('#hub'); hub.classList.toggle('away', !!away);
   BurrowUI.setSkin(V.look); // Settings > Hub > Look. No BurrowUI.start(): the TV screen has no wave or pull
-  const dim = V.night && Date.now() > wakeUntil && !sheet && !V.recap;
-  hub.innerHTML = topBar(V) + alerts(V) + calendar(V) + `<div class="cols">${rooms(V)}${cameras(V)}${screens(V)}</div>` + bottom(V) + overlays(V) + (dim ? night(V) : '');
+  const dim = V.night && Date.now() > wakeUntil && !sheet && !V.recap && !Panels.on();
+  hub.innerHTML = topBar(V) + alerts(V) + `<div class="board">${calendar(V)}<div class="cols">${rooms(V)}${cameras(V)}${screens(V)}</div>${bottom(V)}</div>` + overlays(V) + (dim ? night(V) : '');
+  Panels.after(); // puts every panel where the layout says
   if (sheet && /addlist|addchore/.test(sheet.kind)) { window.hub.typing(true); setTimeout(() => $('#t1')?.focus(), 30); }
 }
 function tick() { const c = $('#clk'), d = new Date(); if (c) c.textContent = tm(d).replace(/\s?[AP]M/i, ''); }

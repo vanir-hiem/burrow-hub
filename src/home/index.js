@@ -29,6 +29,7 @@ const roomOf = (name) => { const n = String(name || '').toLowerCase(); return H(
 function lightsIn(room) { return hue.view().lights.filter(l => (l.room && l.room.toLowerCase() === room.toLowerCase()) || (!l.room && roomOf(l.name) === room) || H().lightRooms?.[l.id] === room); }
 function camRoom(c) { return H().cameraRooms?.[c.id] || roomOf(c.name); }
 const { LOOKS, lookOf } = require('./look');
+const Layout = require('../hub/layout');
 function view(col = 'hub') {
   const h = H(), b = cams.view(), tvs = screens.view(), play = consoles.view(), w = weather.view(), pres = presence.view();
   const people = h.people.map(x => ({ id: x.id, name: x.name, color: x.color, home: pres[x.id]?.home ?? null, since: pres[x.id]?.since || null, tracked: !!pres[x.id]?.tracked }));
@@ -39,7 +40,7 @@ function view(col = 'hub') {
   const t0 = new Date(); t0.setHours(0, 0, 0, 0);
   return {
     enabled: !!h.enabled, at: Date.now(), view: h.view || 'household', look: lookOf(h.look), care: h.care !== false, night: nightNow(), nightAt: h.nightAt || '00:30', bedtimeAt, scene: lastScene,
-    people, rooms,
+    panels: h.panels || null, arrange: perms.cell(h, 'hub', 'layout') === 'yes', people, rooms,
     weather: w.ok ? { now: w.now, today: w.today, tomorrow: w.tomorrow, hours: w.hours.filter((_, i) => i % 2 === 0).slice(0, 4), coming: w.coming, place: w.place } : { error: w.error, place: w.place },
     alerts: (w.alerts || []).filter(a => !(H().dismissed || []).includes(a.id)),
     calendar: { start: cal.start, events: [...cal.events, ...clanEvents()].sort((a, b) => a.start - b.start), errors: cal.errors },
@@ -216,7 +217,7 @@ function arrived(who, awayMs) {
 const owner = () => H().people?.[0]?.id || 'owner';
 const nameOfCol = (col) => (col === 'hub' ? 'Hub screen' : col === 'auto' ? 'Automation' : H().people.find(p => p.id === col)?.name || col);
 function autoLog(action, on, result = 'done', note = '') { audit.record({ who: 'auto', whoName: 'Automation', from: 'Automation', action, on, result, note }); }
-const OPNAME = { light: 'Light', room: 'Room lights', allOff: 'All lights off', hueScene: 'Hue scene', scene: 'Scene', tv: 'TV', tvMedia: 'TV playback', console: 'Console', play: 'Play a movie', picks: 'Movie picks', closePicks: 'Movie picks closed', snap: 'Camera snapshot', arm: 'Cameras', alarm: 'Ring alarm', list: 'Shared list', chore: 'Chore', timer: 'Timer' };
+const OPNAME = { light: 'Light', room: 'Room lights', allOff: 'All lights off', hueScene: 'Hue scene', scene: 'Scene', tv: 'TV', tvMedia: 'TV playback', console: 'Console', play: 'Play a movie', picks: 'Movie picks', closePicks: 'Movie picks closed', snap: 'Camera snapshot', arm: 'Cameras', alarm: 'Ring alarm', list: 'Shared list', chore: 'Chore', timer: 'Timer', layout: 'Panels arranged' };
 function describe(a) {
   const h = H(), light = () => hue.view().lights.find(l => l.id === String(a.id))?.name || 'a light', tv = () => h.tvs.find(t => t.id === a.id)?.name || 'a TV';
   switch (a.op) {
@@ -272,6 +273,8 @@ async function run(a, from, col) {
     case 'play': { const tv = h.tvs.find(t => t.id === (a.tv || h.tvs[0]?.id)); if (!tv) return { ok: false, msg: 'Add a TV in Settings › Hub.' };
       const r = await jf.play(tv, String(a.id), async () => { await screens.op(tv.id, { power: true }); await screens.op(tv.id, { input: 'Jellyfin' }); }).catch(e => ({ ok: false, msg: e.message }));
       if (r.ok && a.scene !== false) scene('movie', from).catch(() => {}); picks = null; push(); return r; }
+    case 'layout': { const p = Layout.unpack(a.panels); if (!p) return { ok: false, msg: "That layout doesn't fit the Hub." };
+      const usual = Layout.same(p.lay, Layout.USUAL); ctx.config.save({ home: { panels: usual ? null : Layout.pack(p.lay, p.was) } }); push(); return { ok: true }; }
     case 'closePicks': picks = null; push(); return { ok: true };
     case 'recapDone': recap = null; push(); return { ok: true };
     case 'dismissAlert': ctx.config.save({ home: { dismissed: [...(h.dismissed || []), String(a.id)].slice(-20) } }); push(); return { ok: true };

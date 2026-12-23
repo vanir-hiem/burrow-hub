@@ -25,6 +25,7 @@ one person knew how to drive them all, and handing someone your phone or an admi
 - **Cameras**: Blink, Ring, Reolink and Nest together, with the last picture and today's motion. Battery cameras only take a new picture on tap. The Ring alarm can be set to off, home or away by those who are allowed to.
 - **Day view**: weather with National Weather Service warnings, and everyone's calendars, personal and shared, on one timeline.
 - **Home life**: a shared list, chores and timers, who's home, and a few automations (patio light follows the sun, lights dim with the movie, a 1 AM "still on" check, TV burn-in care).
+- **Your layout**: move, resize or take off the panels right on the Hub screen, with undo and a way back to the usual layout.
 - **It stays out of the way**: the window sits under everything else on that screen but still takes clicks, and puts itself back after Win+D.
 
 ## Governance
@@ -42,6 +43,7 @@ in [docs/permissions.md](docs/permissions.md).
 | Arm or disarm cameras | PIN | PIN | not allowed |
 | Ring alarm: off, home, away | PIN | PIN | not allowed |
 | Camera snapshot | allowed | allowed | not allowed |
+| Arrange the panels | on the Hub screen | on the Hub screen | allowed |
 | Server details | always | not allowed | not allowed |
 | Hub settings and pairing | this PC only | not allowed | not allowed |
 
