@@ -11,7 +11,7 @@ html,body{height:100%;overflow:hidden;font:15px/1.5 var(--bu-font);user-select:n
 .boot{margin:auto;font-size:60px}
 .muted,.hub small{color:var(--bu-muted)}
 .bu-btn,.bu-btn2{min-height:0;padding:7px 12px;font-size:13px}button.s{padding:4px 10px;font-size:12px}
-.top{display:flex;align-items:center;gap:14px;white-space:nowrap}.top>*{flex:none}.big{font-size:32px}
+.top{display:flex;align-items:center;gap:14px;white-space:nowrap}.top>*{flex:none}.top>.wx{flex:0 1 auto;min-width:0;overflow:hidden}.wx>div:not(.hrs){min-width:0}.wx>div:not(.hrs)>*{display:block;overflow:hidden;text-overflow:ellipsis}.wt,.hrs{flex:none}.big{font-size:32px}
 .when{display:flex;align-items:baseline;gap:10px;margin-left:18px}.clockbig{font-size:44px;line-height:1.2;font-variant-numeric:tabular-nums}.when small{font-size:17px}
 .scenes{margin-left:auto;display:flex;gap:10px}.sc{font-size:16px;padding:10px 14px}.sc.busy{opacity:.6}
 .wx{display:flex;align-items:center;gap:12px;margin-left:8px;padding:6px 14px;min-height:64px}.wt{font-size:38px;line-height:1.2}.wx b{display:block;font-size:16px}.wx small{font-size:13px}
@@ -29,7 +29,6 @@ html,body{height:100%;overflow:hidden;font:15px/1.5 var(--bu-font);user-select:n
 .calempty{position:absolute;inset:0;display:grid;place-items:center;color:var(--bu-muted);font-size:14px}
 .now{position:absolute;top:-4px;bottom:-4px;width:2px;background:var(--bu-accent)}.now span{position:absolute;top:-16px;left:-12px;color:var(--bu-accent);font-weight:700;font-size:13px;line-height:1.2}
 .tmr{display:flex;flex-direction:column;gap:3px;font-size:14px;border-left:1px solid var(--bu-line);padding-left:16px;overflow:hidden}.tmr .bu-title{font-size:18px}.tmr b{margin-right:6px}.tmr span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.cols{display:grid;grid-template-columns:480px 1fr 470px;gap:18px;flex:1;min-height:0}
 .col{display:flex;flex-direction:column;gap:10px;min-height:0;overflow:hidden}
 .c1{overflow-y:auto;scrollbar-width:none}
 .ph{display:flex;align-items:center;gap:10px}.ph .bu-title{font-size:22px}.ph small{font-size:13px}.ph button{margin-left:auto}
@@ -60,13 +59,12 @@ html,body{height:100%;overflow:hidden;font:15px/1.5 var(--bu-font);user-select:n
 .dev.off .pills.tvp,.dev.off .vol,.dev.setup .pills,.dev.setup .vol{display:none}
 .vol{display:flex;align-items:center;gap:8px;margin-top:8px}.vol span{font-weight:600;font-size:14px;min-width:20px}.vol button{padding:2px 9px}
 .tvp{align-items:center;flex-wrap:nowrap}.tvp .pill{white-space:nowrap;flex:none}.tvp .long{display:block;overflow:hidden;text-overflow:ellipsis;flex:0 1 auto;min-width:44px}.dh .vol{margin:0;gap:5px;flex:none}.dh .vol .lb{display:none}
-.dh>div:not(.vol){min-width:0;white-space:nowrap}.dh>div:not(.vol)>*{overflow:hidden;text-overflow:ellipsis}.dh .bu-title{display:block}.dsub{white-space:nowrap;flex:none}
+.dh>div:not(.vol){min-width:0;white-space:nowrap}.dh>div:not(.vol)>*{overflow:hidden;text-overflow:ellipsis}.dh .bu-title{display:block}.dsub{white-space:nowrap;flex:0 1000 auto;min-width:0;overflow:hidden;text-overflow:ellipsis}
 /* three or four TVs: tighter rows, so Jellyfin still fits below; if it ever doesn't, the column scrolls */
 .many{gap:6px;overflow-y:auto;scrollbar-width:none}.many .dev{padding:4px 12px}.many .pw{width:28px;height:28px;font-size:15px}.many .dh>div:not(.vol){display:flex;align-items:baseline;gap:8px}.many .dh .bu-title{flex:0 1 auto}.many .dh small{flex:0 1000 auto}.many .pills{margin-top:3px}.many .jf{flex:1 0 auto}
 .jf{padding:8px 12px;display:flex;flex-direction:column;gap:6px;flex:1;min-height:0;overflow:hidden}.jf .ph .bu-title{font-size:18px}.jf .pills{margin-top:4px}
 .np{display:flex;gap:12px;align-items:center}.np small{display:block;font-size:13px}.np>div:last-child{flex:1;min-width:0}.np b{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .poster{width:58px;height:80px;border-radius:6px;display:grid;place-items:center;text-align:center;font-size:10px;color:#fffc;padding:4px;flex:none;border:1px solid #ffffff22;background:linear-gradient(160deg,#6b4a2a,#2a1a0e) center/cover no-repeat}
-.bottom{display:flex;gap:18px;align-items:stretch;height:132px}
 .hcard{width:200px;display:flex;flex-direction:column;justify-content:center;gap:2px;padding:10px 16px;cursor:pointer}.hcard .bu-title{font-size:18px}.hcard small{font-size:12px}
 .hd{display:flex;gap:7px;align-items:center}.hd.big{font-size:18px;font-weight:600}.hd i{width:11px;height:11px;border-radius:50%;background:var(--bu-muted)}.hd i.ok{background:var(--bu-ok)}.hd i.warn{background:var(--bu-warn)}
 .lcard{flex:1;padding:8px 14px;display:grid;grid-template-columns:1fr 1fr;gap:2px 14px;font-size:15px;align-content:start;overflow:hidden}.lh{grid-column:1/-1;display:flex;gap:8px;align-items:center}.lh .bu-title{font-size:18px}.lh small{font-size:12px}.lh button{margin-left:auto}
@@ -82,6 +80,38 @@ html,body{height:100%;overflow:hidden;font:15px/1.5 var(--bu-font);user-select:n
 .pks{display:grid;grid-template-columns:repeat(3,1fr);gap:18px}.pkm{display:flex;flex-direction:column;gap:4px;padding:10px;border-radius:12px;border:2px solid transparent;cursor:pointer}.pkm.on{border-color:var(--bu-accent);background:var(--bu-sel)}.poster.big{width:100%;height:330px;font-size:18px}
 .sheet .rowl{display:flex;flex-direction:column;gap:6px;font-size:16px}
 .toast{position:absolute;left:50%;bottom:170px;transform:translateX(-50%);padding:10px 18px;font-size:16px;z-index:9;transition:opacity .3s}
+/* the board: every panel on one 24 x 18 grid */
+.board{flex:1;min-height:0;isolation:isolate;position:relative;display:grid;grid-template:repeat(18,minmax(0,1fr))/repeat(24,minmax(0,1fr));gap:18px}
+.board .cols,.board .bottom{display:contents}
+.board [data-pn]{width:auto;height:auto;min-width:0;min-height:0;overflow:hidden}
+.board .col{overflow-y:auto;scrollbar-width:none}.top{min-height:70px}
+.board .lanes{min-height:0}.board .calh{flex-wrap:wrap;align-content:flex-start;column-gap:8px;min-height:0}.board .calh .who{max-width:90px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.board .cal.narrow{grid-template-columns:120px 1fr}.board .cal.narrow:has(.who:nth-of-type(6)){grid-template-columns:200px 1fr}.cal.narrow .tmr{display:none}
+.board .lcard{overflow-y:auto;scrollbar-width:none}.lcard.narrow{grid-template-columns:1fr}.lcard.narrow .lh small{display:none}
+.cams{min-height:150px}.col.low .ev{display:none}.c2.narrow .ev .muted~.muted,.c2.narrow .ph small{display:none}.c2.narrow .cams.three{grid-template-columns:1fr}.c2.narrow .cams.three .cam:first-child{grid-row:auto}
+.jf{min-height:130px;flex-shrink:0}.dev{flex:none}
+.bcard.low{min-height:0}.bcard>svg{max-height:100%}
+.arr{align-self:center;font-size:15px;padding:10px 14px}
+.arrmsg{font-size:18px;color:var(--bu-muted);flex:1 1 0!important;min-width:0;overflow:hidden;text-overflow:ellipsis;margin-left:14px}
+.arrb{display:flex;gap:10px;align-items:center}.arrb button{font-size:16px;padding:10px 16px}.arrb button:disabled{opacity:.4}
+/* arranging */
+.pname,.px{backdrop-filter:blur(14px)} /* Glass: the label stays readable over the panel */
+.arranging [data-pn]{opacity:.55;transition:opacity .15s}
+.pn{position:relative;z-index:3;border:2px dashed var(--bu-edge,var(--bu-line));border-radius:var(--bu-r);cursor:grab;touch-action:none;display:grid;place-items:center;outline:0}
+.pn:hover,.pn:focus-visible,.pn.held{border-color:var(--bu-accent);border-style:solid}.pn:focus-visible{box-shadow:0 0 0 4px color-mix(in srgb,var(--bu-accent) 35%,transparent)}
+.pn.held{cursor:grabbing;z-index:5}.lift{z-index:4;opacity:.95!important}
+.pname{background:var(--bu-well);border:1px solid var(--bu-line);border-radius:999px;padding:8px 20px;font-size:22px;font-weight:700;color:var(--bu-ink);pointer-events:none}
+.px{position:absolute;right:12px;top:12px;width:44px;height:44px;border-radius:50%;border:1px solid var(--bu-line);background:var(--bu-well);color:var(--bu-ink);font-size:26px;line-height:1;cursor:pointer;z-index:2}.px:hover,.px:focus-visible{border-color:var(--bu-bad);color:var(--bu-bad);outline:0}
+.ed{position:absolute;touch-action:none}.ed.l,.ed.r{top:22px;bottom:22px;width:26px;cursor:ew-resize}.ed.t,.ed.b{left:22px;right:22px;height:26px;cursor:ns-resize}.ed.l,.ed.tl,.ed.bl{left:-13px}.ed.r,.ed.tr,.ed.br{right:-13px}.ed.t,.ed.tl,.ed.tr{top:-13px}.ed.b,.ed.bl,.ed.br{bottom:-13px}
+.ed.tl,.ed.tr,.ed.bl,.ed.br{width:35px;height:35px;z-index:1}.ed.tl,.ed.br{cursor:nwse-resize}.ed.tr,.ed.bl{cursor:nesw-resize}
+.ed::after{content:"";position:absolute;background:var(--bu-accent);border-radius:9px;opacity:0}.pn:hover .ed::after,.pn:focus-visible .ed::after,.pn.held .ed::after{opacity:1}
+.ed.l::after,.ed.r::after{width:6px;height:46px;left:10px;top:calc(50% - 23px)}.ed.t::after,.ed.b::after{height:6px;width:46px;top:10px;left:calc(50% - 23px)}
+.ghost{z-index:2;border-radius:var(--bu-r);background:color-mix(in srgb,var(--bu-accent) 28%,transparent);border:2px solid var(--bu-accent)}.ghost.no{background:color-mix(in srgb,var(--bu-bad) 22%,transparent);border-color:var(--bu-bad)}.ghost[hidden]{display:none}
+/* low cameras: one row of pictures; low and narrow: only the latest one */
+.c2.low:not(.narrow) .cams{grid-template:minmax(0,1fr)/none;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr)}.c2.low .cams.three .cam:first-child{grid-row:auto}
+.c2.low.narrow .cams{grid-template:minmax(0,1fr)/minmax(0,1fr)}.c2.low.narrow .cam:not(:first-child){display:none}
+.board .lcard{grid-auto-rows:max-content}.lcard .lh{white-space:nowrap}.lcard .lh button{flex:none}
+.c2.low .cam:nth-child(n+4){display:none}.c2.narrow:not(.low) .cams.six{grid-template-columns:1fr 1fr}
+@media(prefers-reduced-motion:reduce){.arranging [data-pn]{transition:none}}
 /* the night screen is nearly black in every look, so it doesn't light the room or wear the TV */
 #stage:has(.night){background:#050403} /* TV care moves the picture a few pixels: the edge stays dark too */
 .night{--bu-ink:#a08b6a;--bu-muted:#8a7a62;--bu-line:#3d3029;--bu-edge:#5a4a3a;--bu-well:#0e0b09;--bu-sel:#2a2019;--bu-ok:#6f8a5f;--bu-ok-bg:#0e0b09;position:absolute;inset:0;background:#050403;color:var(--bu-ink);z-index:8;padding:26px 30px;display:flex;flex-direction:column}
