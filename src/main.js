@@ -8,6 +8,7 @@ const fs = require('fs');
 const core = require('burrow-core');
 const home = require('./home');
 const DEFAULTS = require('./defaults');
+const { FRESH } = require('./home/look');
 
 // BURROW_USER_DATA points the app at another settings folder (tests, demos).
 app.setPath('userData', process.env.BURROW_USER_DATA || path.join(app.getPath('appData'), 'burrow-hub'));
@@ -92,7 +93,7 @@ ipcMain.handle('settings:invoke', async (_e, name, arg) => {
     if (name === 'homeSetup') {
       if (arg?.op === 'displays') {
         const primary = screen.getPrimaryDisplay();
-        return { ok: true, list: screen.getAllDisplays().map((d, i) => ({ id: String(d.id), name: `Screen ${i + 1}${d.id === primary.id ? ' (main)' : ''}`, size: `${d.size.width} × ${d.size.height}` })) };
+        return { ok: true, list: screen.getAllDisplays().map((d, i) => ({ id: String(d.id), name: `Screen ${i + 1}${d.id === primary.id ? ' (main)' : ''}`, size: `${d.size.width} × ${d.size.height}` })), current: String(hubDisplay().id), shown: !!hubWin };
       }
       if (arg?.op === 'show') { ctx.store.set('hub.hidden', !arg.on); syncHub(); return { ok: true, shown: !!hubWin }; }
       const r = await home.setup(arg || {}); if (arg?.op === 'save') placeHub(); return r;
@@ -134,7 +135,7 @@ app.whenReady().then(() => {
     dir: app.getPath('userData'), defaults: DEFAULTS, cipher: core.electronCipher(safeStorage),
     transports: [(e) => { if (e.kind === 'say' || e.kind === 'problem') send('say', { msg: `${e.title}: ${e.message}`, actions: e.actions || [], at: Date.now() }); }],
   }).init();
-  if (fresh) ctx.config.save({ home: { look: 'glass' } }); // anyone who already has settings keeps their look
+  if (fresh) ctx.config.save({ home: FRESH });
   ctx.errlog.watch(() => {});
   updater = core.createUpdater({
     repo: 'vanir-hiem/burrow-hub', version: require('../package.json').version, dir: app.getPath('userData'), asset: /^Burrow-Hub-Setup-[\d.]+\.exe$/, onError: logErr,

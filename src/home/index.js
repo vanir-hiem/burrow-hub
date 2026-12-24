@@ -39,7 +39,7 @@ function view(col = 'hub') {
     bridge: h.hue.ip && r === (h.hue.room || 'Living room'), pc: r === (h.pcRoom || 'Living room'), scene: roomScene(r) }));
   const t0 = new Date(); t0.setHours(0, 0, 0, 0);
   return {
-    enabled: !!h.enabled, at: Date.now(), view: h.view || 'household', look: lookOf(h.look), care: h.care !== false, night: nightNow(), nightAt: h.nightAt || '00:30', bedtimeAt, scene: lastScene,
+    enabled: !!h.enabled, at: Date.now(), view: h.view || 'household', look: lookOf(h.look), colour: h.colour ?? '', calm: !!h.calm, care: h.care !== false, night: nightNow(), nightAt: h.nightAt || '00:30', bedtimeAt, scene: lastScene,
     panels: h.panels || null, arrange: perms.cell(h, 'hub', 'layout') === 'yes', people, rooms,
     weather: w.ok ? { now: w.now, today: w.today, tomorrow: w.tomorrow, hours: w.hours.filter((_, i) => i % 2 === 0).slice(0, 4), coming: w.coming, place: w.place } : { error: w.error, place: w.place },
     alerts: (w.alerts || []).filter(a => !(H().dismissed || []).includes(a.id)),
@@ -327,7 +327,7 @@ async function setupOp(a = {}) {
       if (['household', 'everything'].includes(p.view)) out.view = p.view;
       if (LOOKS.includes(p.look)) out.look = p.look;
       if (COLOURS.includes(p.colour)) out.colour = p.colour;
-      for (const k of ['care', 'wave', 'ripple', 'magnetic']) if (typeof p[k] === 'boolean') out[k] = p[k];
+      for (const k of ['care', 'wave', 'ripple', 'magnetic', 'calm']) if (typeof p[k] === 'boolean') out[k] = p[k];
       if (p.auto && typeof p.auto === 'object') out.auto = Object.fromEntries(Object.entries(p.auto).filter(([, v]) => typeof v === 'boolean'));
       if (Array.isArray(p.people)) out.people = h.people.map(o => { const x = p.people.find(y => y?.id === o.id); return x ? { ...o, name: clean(x.name, 24) || o.name, color: /^#[0-9a-f]{6}$/i.test(x.color) ? x.color : o.color, ip: /^[\d.]*$/.test(x.ip || '') ? (x.ip || '') : '' } : o; }); // by id; personAdd and personRemove change who is on the list
       if (Array.isArray(p.tvs)) out.tvs = h.tvs.map(o => { const x = p.tvs.find(y => y?.id === o.id); return x ? { ...o, name: clean(x.name, 30) || o.name, brand: screens.NAMES[x.brand] ? x.brand : screens.brandOf(o), room: clean(x.room, 30), ip: /^[\d.]*$/.test(x.ip || '') ? (x.ip || '') : '', jfDevice: clean(x.jfDevice, 40) } : o; }); // by id; tvAdd and tvRemove change which TVs are on the list
@@ -469,7 +469,7 @@ function setupView() {
   const h = H(), S = ctx.config;
   return { ok: true, home: { ...h, look: lookOf(h.look) }, hue: { paired: !!S.secret('hueKey'), ok: hue.view().ok, error: hue.view().error, lights: hue.view().lights.map(l => ({ id: l.id, name: l.name, room: l.room })) },
     tvs: screens.view(), consoles: consoles.view(), maxConsoles: MAX_CONSOLES, ...Object.fromEntries(Object.entries({ blink, ring, reolink, nest }).map(([k, m]) => { const x = m.view(); return [k, { ...x, cameras: x.cameras.map(({ img, ...c }) => ({ ...c, room: camRoom(c) })) }]; })), maxReolink: MAX_REOLINK, weather: { place: h.weather.place, ok: weather.view().ok, error: weather.view().error },
-    calendars: calendars().map(c => ({ ...c, error: S.secret(`calUrl:${c.id}`) ? cal.bad?.[c.id] || null : 'The link is missing. Remove this calendar and add it again.' })), maxPeople: MAX_PEOPLE, maxTvs: MAX_TVS, presence: presence.view() };
+    calendars: calendars().map(c => ({ ...c, error: S.secret(`calUrl:${c.id}`) ? cal.bad?.[c.id] || null : 'The link is missing. Remove this calendar and add it again.' })), maxPeople: MAX_PEOPLE, maxCalendars: MAX_CALENDARS, maxTvs: MAX_TVS, presence: presence.view() };
 }
 
 // ---------- start ----------
