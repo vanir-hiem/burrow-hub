@@ -39,7 +39,7 @@ function view(col = 'hub') {
     bridge: h.hue.ip && r === (h.hue.room || 'Living room'), pc: r === (h.pcRoom || 'Living room'), scene: roomScene(r) }));
   const t0 = new Date(); t0.setHours(0, 0, 0, 0);
   return {
-    enabled: !!h.enabled, at: Date.now(), view: h.view || 'household', look: lookOf(h.look), care: h.care !== false, night: nightNow(), nightAt: h.nightAt || '00:30', bedtimeAt, scene: lastScene,
+    enabled: !!h.enabled, at: Date.now(), view: h.view || 'household', look: lookOf(h.look), colour: h.colour ?? '', calm: !!h.calm, care: h.care !== false, night: nightNow(), nightAt: h.nightAt || '00:30', bedtimeAt, scene: lastScene,
     panels: h.panels || null, arrange: perms.cell(h, 'hub', 'layout') === 'yes', people, rooms,
     weather: w.ok ? { now: w.now, today: w.today, tomorrow: w.tomorrow, hours: w.hours.filter((_, i) => i % 2 === 0).slice(0, 4), coming: w.coming, place: w.place } : { error: w.error, place: w.place },
     alerts: (w.alerts || []).filter(a => !(H().dismissed || []).includes(a.id)),
@@ -59,12 +59,13 @@ function nightNow(t = new Date()) {
   return at < 6 * 60 ? mins >= at && mins < 6 * 60 : mins >= at || mins < 6 * 60;
 }
 function health() {
-  const probs = ctx.notify.getProblems ? ctx.notify.getProblems() : [];
-  const svc = ctx.latest.services || [], down = (Array.isArray(svc) ? svc : svc.list || []).filter(s => s.state === 'down' || s.up === false);
-  return { watched: !!ctx.latest.services || probs.length > 0, ok: !probs.length && !down.length, problems: probs.slice(0, 4).map(p => p.title), down: down.map(s => s.name).slice(0, 6) };
+  const svc = ctx.latest.services || [], list = Array.isArray(svc) ? svc : svc.list || [], down = list.filter(s => s.state === 'down' || s.up === false), dark = list.filter(s => s.state === 'unknown');
+  const probs = (ctx.notify.getProblems ? ctx.notify.getProblems() : []).filter(p => !down.some(s => p.key === `svc:${s.id}`)); // a service that is down is also a problem: one thing
+  const count = probs.length + down.length, known = count > 0 || dark.length < list.length;
+  return { watched: !!ctx.latest.services || probs.length > 0, ok: known && !count && !dark.length, known, count, unchecked: dark.length, problems: probs.slice(0, 4).map(p => p.title), down: down.map(s => s.name).slice(0, 6), unsure: dark.map(s => `${s.name}: not checked`).slice(0, 6) };
 }
 // 0.25.0: without "Server details" the Hub only says all good / needs a look, not what
-function healthBrief() { const x = health(), n = x.down.length + x.problems.length; return { watched: x.watched, ok: x.ok, problems: n ? [`${n} thing${n === 1 ? '' : 's'} on the server need${n === 1 ? 's' : ''} a look`] : [], down: [] }; }
+function healthBrief() { const x = health(), n = x.count, u = x.unchecked; return { ...x, problems: n ? [`${n} thing${n === 1 ? '' : 's'} on the server need${n === 1 ? 's' : ''} a look`] : [], down: [], unsure: u && n ? [`${u} thing${u === 1 ? '' : 's'} not checked`] : [] }; }
 // clan lane: Discord scheduled events and Wise Old Man competitions starting or ending today or tomorrow
 function clanEvents() {
   const from = cal.start || new Date().setHours(0, 0, 0, 0), to = from + 2 * 864e5, out = [];
@@ -206,7 +207,7 @@ function arrived(who, awayMs) {
   const done = ctx.store.get('home.chores', []).filter(c => c.doneAt >= since && c.doneBy && c.doneBy !== who);
   for (const o of H().people) { const did = done.filter(c => c.doneBy === o.id).map(c => c.text.toLowerCase()); if (did.length) lines.push({ k: 'chore', text: `${o.name} did ${did.slice(0, 3).join(', ')}.` }); }
   const nextT = timersView().find(x => x.left > 0); if (nextT) lines.push({ k: 'chore', text: `${nextT.name} finishes at ${t(nextT.endAt)}.` });
-  const hl = health(); lines.push({ k: 'ok', text: hl.ok ? 'Nothing broke.' : `Needs a look: ${[...hl.down, ...hl.problems].slice(0, 2).join(', ')}.` });
+  const hl = health(); if (hl.watched !== false) lines.push({ k: 'ok', text: hl.count ? `Needs a look: ${[...hl.down, ...hl.problems].slice(0, 2).join(', ')}.` : hl.ok ? 'Nothing broke.' : hl.known ? `Nothing broke that I know of, but ${hl.unchecked} not checked.` : 'Nobody has checked the server yet.' });
   recap = { who, name: p?.name || 'you', from: since, to: Date.now(), lines, at: Date.now() };
   autoLog('Welcome recap', `${lines.length} lines`, 'done', `${p?.name || 'someone'} came home`);
   scene('arriving', 'arrival').catch(() => {}); push();
@@ -327,7 +328,7 @@ async function setupOp(a = {}) {
       if (['household', 'everything'].includes(p.view)) out.view = p.view;
       if (LOOKS.includes(p.look)) out.look = p.look;
       if (COLOURS.includes(p.colour)) out.colour = p.colour;
-      for (const k of ['care', 'wave', 'ripple', 'magnetic']) if (typeof p[k] === 'boolean') out[k] = p[k];
+      for (const k of ['care', 'wave', 'ripple', 'magnetic', 'calm']) if (typeof p[k] === 'boolean') out[k] = p[k];
       if (p.auto && typeof p.auto === 'object') out.auto = Object.fromEntries(Object.entries(p.auto).filter(([, v]) => typeof v === 'boolean'));
       if (Array.isArray(p.people)) out.people = h.people.map(o => { const x = p.people.find(y => y?.id === o.id); return x ? { ...o, name: clean(x.name, 24) || o.name, color: /^#[0-9a-f]{6}$/i.test(x.color) ? x.color : o.color, ip: /^[\d.]*$/.test(x.ip || '') ? (x.ip || '') : '' } : o; }); // by id; personAdd and personRemove change who is on the list
       if (Array.isArray(p.tvs)) out.tvs = h.tvs.map(o => { const x = p.tvs.find(y => y?.id === o.id); return x ? { ...o, name: clean(x.name, 30) || o.name, brand: screens.NAMES[x.brand] ? x.brand : screens.brandOf(o), room: clean(x.room, 30), ip: /^[\d.]*$/.test(x.ip || '') ? (x.ip || '') : '', jfDevice: clean(x.jfDevice, 40) } : o; }); // by id; tvAdd and tvRemove change which TVs are on the list
@@ -469,7 +470,7 @@ function setupView() {
   const h = H(), S = ctx.config;
   return { ok: true, home: { ...h, look: lookOf(h.look) }, hue: { paired: !!S.secret('hueKey'), ok: hue.view().ok, error: hue.view().error, lights: hue.view().lights.map(l => ({ id: l.id, name: l.name, room: l.room })) },
     tvs: screens.view(), consoles: consoles.view(), maxConsoles: MAX_CONSOLES, ...Object.fromEntries(Object.entries({ blink, ring, reolink, nest }).map(([k, m]) => { const x = m.view(); return [k, { ...x, cameras: x.cameras.map(({ img, ...c }) => ({ ...c, room: camRoom(c) })) }]; })), maxReolink: MAX_REOLINK, weather: { place: h.weather.place, ok: weather.view().ok, error: weather.view().error },
-    calendars: calendars().map(c => ({ ...c, error: S.secret(`calUrl:${c.id}`) ? cal.bad?.[c.id] || null : 'The link is missing. Remove this calendar and add it again.' })), maxPeople: MAX_PEOPLE, maxTvs: MAX_TVS, presence: presence.view() };
+    calendars: calendars().map(c => ({ ...c, error: S.secret(`calUrl:${c.id}`) ? cal.bad?.[c.id] || null : 'The link is missing. Remove this calendar and add it again.' })), maxPeople: MAX_PEOPLE, maxCalendars: MAX_CALENDARS, maxTvs: MAX_TVS, presence: presence.view() };
 }
 
 // ---------- start ----------

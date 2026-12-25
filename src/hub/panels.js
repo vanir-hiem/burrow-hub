@@ -11,19 +11,20 @@ const Panels = (() => {
   function place(l) { // panels and their covers to where the layout says
     for (const id of IDS) { const p = el(id), c = cover(id), r = l[id]; p.style.display = r ? '' : 'none'; if (c) c.style.display = r ? '' : 'none'; if (!r) continue;
       p.style.gridArea = area(r); if (c) c.style.gridArea = area(r); const w = r[2] - r[0], h = r[3] - r[1];
-      p.classList.toggle('narrow', id === 'cal' ? w < 18 : id === 'cams' ? w < 9 : w < 6); p.classList.toggle('low', h < (id === 'cams' && w < 9 ? 9 : 8)); }
+      p.classList.toggle('narrow', id === 'cal' ? w < 18 : id === 'cams' ? w < 9 : w < 6); p.classList.toggle('first', !r[0]); p.classList.toggle('last', r[2] === W); p.classList.toggle('low', h < (id === 'cams' && w < 9 ? 9 : 8)); }
   }
   function bar() {
     const top = document.querySelector('.hub>.top'); if (!top) return;
-    if (!on) { if (V.arrange) top.insertAdjacentHTML('beforeend', '<button class="bu-btn2 arr" data-arr="start">Arrange</button>'); return; }
-    top.innerHTML = `<span class="bu-title big">Arrange panels</span><span class="arrmsg" role="status">${esc(msg || HELP)}</span><span class="arrb">${IDS.filter(id => !lay[id]).map(id => `<button class="bu-chip sc" data-arr="show" data-id="${id}">+ ${NAMES[id]}</button>`).join('')}<button class="bu-btn2" data-arr="undo" ${undo.length ? '' : 'disabled'}>Undo</button><button class="bu-btn2" data-arr="usual" ${Layout.same(lay, USUAL) ? 'disabled' : ''}>Usual layout</button><button class="bu-btn" data-arr="done">Done</button></span>`;
+    if (!on) { if (V.arrange) top.querySelector('.ppl').insertAdjacentHTML('beforeend', '<button class="bu-btn2" data-arr="start">Arrange</button>'); return; }
+    top.classList.add('arrt');
+    top.innerHTML = `<h2>Arrange panels</h2><span class="arrmsg" role="status">${esc(msg || HELP)}</span><span class="acts">${IDS.filter(id => !lay[id]).map(id => `<button class="bu-btn2" data-arr="show" data-id="${id}">Bring back ${NAMES[id]}</button>`).join('')}<button class="bu-btn2" data-arr="undo" ${undo.length ? '' : 'disabled'}>Undo</button><button class="bu-btn2" data-arr="usual" ${Layout.same(lay, USUAL) ? 'disabled' : ''}>Usual layout</button><button class="bu-btn" data-arr="done">Done</button></span>`;
   }
   function after() {
     const b = board(); if (!b) return;
     if (!on) { const p = Layout.unpack(V.panels); lay = p ? p.lay : Layout.copy(USUAL); was = p ? p.was : {}; }
-    const kids = [...b.querySelectorAll('.cal,.col,.hcard,.lcard,.bcard')]; kids.forEach((k, i) => { k.dataset.pn = IDS[i]; k.inert = on; }); // inert: the Tab key skips what's under the covers
+    const kids = [...b.querySelectorAll('.hp')]; kids.forEach((k, i) => { k.dataset.pn = IDS[i]; k.inert = on; }); // inert: the Tab key skips what's under the covers
     document.querySelector('#hub').classList.toggle('arranging', on);
-    if (on) b.insertAdjacentHTML('beforeend', IDS.map(id => `<div class="pn" data-id="${id}" tabindex="0" role="group" aria-label="${NAMES[id]}. Arrow keys move it, Shift and arrow keys resize it, Delete takes it off."><span class="pname">${NAMES[id]}</span><button class="px" data-arr="hide" data-id="${id}" aria-label="Take ${NAMES[id]} off the Hub" title="Take it off the Hub">×</button>${['l', 't', 'r', 'b', 'tl', 'tr', 'bl', 'br'].map(s => `<i class="ed ${s}" data-ed="${s}"></i>`).join('')}</div>`).join('') + '<div class="ghost" hidden></div>');
+    if (on) b.insertAdjacentHTML('beforeend', IDS.map(id => `<div class="pn" data-id="${id}" tabindex="0" role="group" aria-label="${NAMES[id]}. Arrow keys move it, Shift and arrow keys resize it, Delete takes it off."><span class="pname">${NAMES[id]}</span><button class="bu-btn2" data-arr="hide" data-id="${id}" aria-label="Take ${NAMES[id]} off the Hub">Take it off the Hub</button>${['l', 't', 'r', 'b', 'tl', 'tr', 'bl', 'br'].map(s => `<i class="ed ${s}" data-ed="${s}"></i>`).join('')}</div>`).join('') + '<div class="ghost" hidden></div>');
     place(lay); bar(); if (focus && on) cover(focus)?.focus({ preventScroll: true });
   }
   function set(next, text = '') { undo.push({ lay, was: { ...was } }); undo = undo.slice(-50); lay = next; msg = text; render(); }
@@ -41,7 +42,7 @@ const Panels = (() => {
   for (const t of ['pointerdown', 'pointermove', 'keydown']) document.addEventListener(t, () => { if (on) awake(); }, true);
 
   // ---------- pointer ----------
-  function cell(e) { const r = board().getBoundingClientRect(), k = r.width / board().offsetWidth, g = 18; return { px: (r.width + g * k) / W, py: (r.height + g * k) / H, k, x: e.clientX - r.left, y: e.clientY - r.top }; }
+  function cell(e) { const r = board().getBoundingClientRect(), k = r.width / board().offsetWidth; return { px: r.width / W, py: r.height / H, k, x: e.clientX - r.left, y: e.clientY - r.top }; }
   document.addEventListener('pointerdown', (e) => {
     const c = on && !saving && e.button === 0 && e.target.closest('.pn'); if (!c || e.target.closest('button') || drag) return;
     e.preventDefault(); const id = focus = c.dataset.id; c.focus({ preventScroll: true }); try { c.setPointerCapture(e.pointerId); } catch {}
@@ -77,7 +78,7 @@ const Panels = (() => {
     if (e.key === 'Escape') { if (drag) return drop(null, true); return finish(); }
     if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'z') { e.preventDefault(); return document.querySelector('[data-arr=undo]')?.click(); }
     const c = e.target.closest?.('.pn'); if (!c || e.target !== c || drag) return; const id = c.dataset.id, r = lay[id]; focus = id;
-    if (e.key === 'Delete') return c.querySelector('.px').click();
+    if (e.key === 'Delete') return c.querySelector('[data-arr=hide]').click();
     const d = { ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, -1], ArrowDown: [0, 1] }[e.key]; if (!d) return; e.preventDefault();
     if (e.shiftKey) { const side = d[0] ? 2 : 3, i = side - 2; let n = Layout.pull(lay, id, side, r[side] + d[i]); if (Layout.same(n, lay)) n = Layout.pull(lay, id, i, r[i] - d[i]); return Layout.same(n, lay) ? say(`${NAMES[id]} can't get any ${d[i] > 0 ? 'bigger' : 'smaller'} that way.`) : set(n); }
     for (let i = 1; i < W; i++) { const x = r[0] + d[0] * i, y = r[1] + d[1] * i, n = Layout.move(lay, id, x, y, Object.keys(lay).find(k => k !== id && Layout.same(lay[k].slice(0, 2), [x, y]))); if (n && n[id][d[0] ? 0 : 1] !== r[d[0] ? 0 : 1]) return set(n); }

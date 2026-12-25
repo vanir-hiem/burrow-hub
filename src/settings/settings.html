@@ -1,15 +1,16 @@
 <!DOCTYPE html>
-<html lang="en" data-bu-skin="classic">
+<html lang="en" data-bu-skin="burrow">
 <head>
 <meta charset="utf-8">
 <meta http-equiv="Content-Security-Policy" content="default-src 'self'; img-src 'self' data:; style-src 'self' 'unsafe-inline'; script-src 'self'">
 <title>Burrow Hub settings</title>
-<link rel="stylesheet" href="../../node_modules/burrow-ui/burrow-ui.css"><link rel="stylesheet" href="settings.css"><link rel="stylesheet" href="hubgov.css">
+<link rel="stylesheet" href="../../node_modules/burrow-ui/burrow-ui.css"><link rel="stylesheet" href="settings.css">
 </head>
 <body>
+<header class="bu-bar"><h1 class="bu-title">Burrow Hub<small>Settings</small></h1></header>
 <main id="tab-settings" class="tab on">
-  <header><h1 class="bu-title">Burrow Hub</h1><span class="muted">Settings</span></header>
-  <div class="setsec" id="set-hub"><div id="hub-updates"></div><div id="hub-gov"></div><div id="hub-set"><p class="muted">Loading…</p></div></div>
+  <p class="bu-say" id="say">Burrow Hub</p><p class="bu-quiet">Everything here saves at once.</p>
+  <div class="setsec on" id="set-hub"><div id="hub-updates"></div><div id="hub-gov"></div><div id="hub-set"><p class="bu-quiet">Loading…</p></div></div>
 </main>
 <script src="../../node_modules/burrow-ui/burrow-ui.js"></script>
 <script src="shell.js"></script>

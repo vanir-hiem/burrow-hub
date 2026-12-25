@@ -1,23 +1,26 @@
 /* The settings window's layout. Colours and parts come from burrow-ui. */
-*{box-sizing:border-box}
-html{font:14px/1.45 var(--bu-font)}
-main{max-width:860px;margin:0 auto;padding:22px 26px}
-header{display:flex;align-items:baseline;gap:12px;margin-bottom:14px}
-h1{font-size:22px}
-h3{margin:0 0 10px;font-size:15px;display:flex;align-items:center;gap:8px;flex-wrap:wrap}
-h3 small,label small{color:var(--bu-muted);font-weight:400;margin-left:6px}
-.card{padding:14px 16px;margin-bottom:14px;overflow-wrap:break-word;min-width:0}
-.small:is(.bu-btn,.bu-btn2){min-height:0;padding:5px 11px;font-size:12px}
-.muted{color:var(--bu-muted)}
-.row{display:flex;gap:8px;flex-wrap:wrap;margin:8px 0}
-.bu-field{font-size:13px;min-width:0;flex:1}
-.form{display:grid;grid-template-columns:minmax(120px,38%) 1fr;gap:8px 12px;align-items:center;margin-bottom:10px}
-.form label{color:var(--bu-muted)}
-.kv{display:grid;grid-template-columns:auto 1fr;gap:3px 12px;font-size:12.5px;margin-bottom:6px}.kv span{color:var(--bu-muted)}
-.warnline{color:var(--bu-warn);margin-top:4px}
-.sdot{display:inline-block;width:.7em;height:.7em;border-radius:50%;vertical-align:.02em;margin-right:2px;background:var(--bu-muted)}
-.sdot.ok{background:var(--bu-ok)}.sdot.bad{background:var(--bu-bad)}
-.lopt{display:flex;justify-content:space-between;align-items:center;gap:14px;padding:10px 0;border-bottom:1px solid var(--bu-line)}
-.lopt:last-of-type{border-bottom:0}
-.lopt small{display:block;color:var(--bu-muted)}
-.toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%);z-index:95;font-weight:600}
+main{max-width:1076px;padding:30px 38px 60px}
+.setsec{margin-top:26px;border-top:1px solid var(--bu-line)}
+.in,.its,.item{display:grid;grid-template-columns:minmax(0,1fr);gap:14px}
+.in :is(p,h3,ol){margin:0}
+.in p{max-width:74ch;overflow-wrap:anywhere}
+.in h3{font-size:15px}
+.item{gap:12px;padding-bottom:16px;border-bottom:1px solid var(--bu-line)}
+/* a field: its name over it, side by side as far as they fit */
+.flds{display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:12px 16px;align-items:end}
+.flds.add{display:flex;flex-wrap:wrap}.flds.add .fld{flex:0 1 320px}
+.fld{display:grid;gap:4px;min-width:0;color:var(--bu-muted);font-size:13px}
+.fld .bu-field{width:100%;font-size:15px}.fld .bu-state{height:32px}
+input[type=color].bu-field{padding:3px 5px}
+.in .bu-opt+.bu-opt{margin-top:12px}.bu-opt .bu-field{max-width:100%}
+.looks{display:flex;flex-wrap:wrap}
+.two{display:grid;grid-template-columns:repeat(auto-fit,minmax(250px,1fr));gap:0 26px}
+.steps{display:grid;gap:8px;padding-left:22px}
+.in a{color:inherit;text-decoration-color:var(--bu-accent);text-underline-offset:3px}
+.in .bu-state{white-space:normal}.in .perm .bu-state{white-space:nowrap}
+/* a table wider than the window scrolls on its own */
+.scroll{overflow-x:auto}
+.bu-table th{white-space:nowrap;vertical-align:bottom}.bu-table th b{display:block;color:var(--bu-ink)}
+.perm{padding:0 6px;margin-left:-6px;color:var(--bu-ink)}.perm .bu-state{color:inherit}.perm[aria-disabled]{color:var(--bu-muted);cursor:default}
+.log td:first-child{white-space:nowrap}
+@media(max-width:760px){main{padding-inline:18px}}

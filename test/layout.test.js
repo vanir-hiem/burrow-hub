@@ -1,5 +1,5 @@
 'use strict';
-// Moving and resizing the Hub's panels: nothing overlaps or gets lost, and only a layout that fits is saved.
+// The Hub's panels: an old layout still loads, and only a layout that fits is saved.
 const test = require('node:test');
 const assert = require('node:assert/strict');
 globalThis.setInterval = () => 0; // the Hub's pollers would keep the test running
@@ -8,47 +8,15 @@ const home = require('../src/home');
 const { createConfig, plainCipher } = require('burrow-core');
 const U = L.USUAL;
 
-test('moving: panels slide along, same sizes swap', () => {
-  let r = L.move(U, 'cal', 0, 14, 'list');
-  assert.deepEqual([r.cal, r.rooms, r.list], [[0, 14, 24, 18], [0, 0, 6, 11], [3, 11, 10, 14]]);
-  r = L.move(U, 'rooms', 18, 4, 'screens');
-  assert.deepEqual([r.rooms, r.screens], [U.screens, U.rooms]);
-  r = L.move(U, 'server', 6, 15, 'list');
-  assert.deepEqual([r.server, r.list], [[7, 15, 10, 18], [0, 15, 7, 18]]);
-});
-
-test('resizing: neighbours give way to their smallest size, and follow back', () => {
-  const r = L.pull(U, 'cams', 0, 2);
-  assert.deepEqual([r.cams[0], r.rooms], [5, [0, 4, 5, 15]]);
-  assert.deepEqual(L.pull(L.pull(U, 'cal', 3, 7), 'cal', 3, 4), U);
-  assert.equal(L.pull(U, 'rooms', 2, 5).cams[0], 5);
-});
-
-test('taking a panel off and putting it back restores the layout', () => {
-  for (const id in U) assert.deepEqual(L.show(L.hide(U, id), id, U[id]), U, id);
-});
-
-test('thousands of random changes never overlap, leave the screen or lose a panel', () => {
-  let s = 7, l = L.copy(U), did = 0; const rnd = (k) => (s = (s * 16807) % 2147483647) % k, ids = Object.keys(U);
-  for (let i = 0; i < 20000; i++) {
-    const id = ids[rnd(ids.length)], k = rnd(10), n = Object.keys(l).length; let v = null, want = n;
-    if (!l[id]) { v = L.show(l, id); want = n + 1; }
-    else if (k < 5) v = L.move(l, id, rnd(24), rnd(18), Object.keys(l)[rnd(n)]);
-    else if (k < 9) v = L.pull(l, id, rnd(4), rnd(25));
-    else if (n > 3) { v = L.hide(l, id); want = n - 1; }
-    if (v) { assert.ok(L.ok(v) && Object.keys(v).length === want, JSON.stringify([id, k, l, v])); did++; l = v; }
-    if (i % 500 === 0) l = L.copy(U);
-  }
-  assert.ok(did > 5000);
-});
-
-test('unpack: only a layout that fits', () => {
-  const good = L.pack(U);
-  assert.deepEqual(L.unpack(good), { lay: U, was: {} });
-  const bad = (id, p) => good.map(x => (x.id === id ? { ...x, ...p } : x));
-  for (const x of [null, 'x', {}, [], good.map(p => ({ ...p, off: true })), bad('rooms', { at: [0, 0, 6, 11] }), bad('cal', { at: [0, 0, 24, 2] }), bad('cal', { at: [0, 0, 30, 4] }), bad('cal', { at: ['0', 0, 24, 4] }), bad('cal', { at: null })]) assert.equal(L.unpack(x), null, JSON.stringify(x));
-  const r = L.unpack([...good.slice(0, 7), { id: 'constructor', at: [0, 0, 1, 1] }]);
-  assert.ok(!r.lay.buddy && !Object.hasOwn(r.lay, 'constructor'));
+// the rules themselves are tested in burrow-ui; this is the Hub's own layout, and what 0.11.0 saved
+const SAVED = [{ id: 'cal', at: [0, 0, 24, 4] }, { id: 'rooms', at: [0, 4, 6, 15] }, { id: 'cams', at: [6, 4, 18, 15] }, { id: 'screens', at: [18, 4, 24, 15] },
+  { id: 'server', at: [0, 15, 3, 18] }, { id: 'list', at: [3, 15, 13, 18] }, { id: 'chores', at: [13, 15, 24, 18] }, { id: 'buddy', at: [17, 15, 24, 18], off: true }];
+test('a layout saved by 0.11.0 loads unchanged, hidden panel and all', () => {
+  assert.ok(L.ok(U)); assert.deepEqual(Object.keys(L.NAMES), Object.keys(U));
+  const p = L.unpack(SAVED);
+  assert.deepEqual([p.lay.list, p.lay.chores, p.lay.buddy, p.was], [[3, 15, 13, 18], [13, 15, 24, 18], undefined, { buddy: [17, 15, 24, 18] }]);
+  assert.deepEqual(L.pack(p.lay, p.was), SAVED);
+  assert.equal(L.unpack(SAVED.map(x => (x.id === 'cal' ? { ...x, at: [0, 0, 30, 4] } : x))), null);
 });
 
 test('the Hub saves a layout, a hidden panel stays hidden, and the owner can stop the screen from arranging', async () => {
