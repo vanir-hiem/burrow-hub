@@ -59,12 +59,13 @@ function nightNow(t = new Date()) {
   return at < 6 * 60 ? mins >= at && mins < 6 * 60 : mins >= at || mins < 6 * 60;
 }
 function health() {
-  const probs = ctx.notify.getProblems ? ctx.notify.getProblems() : [];
-  const svc = ctx.latest.services || [], down = (Array.isArray(svc) ? svc : svc.list || []).filter(s => s.state === 'down' || s.up === false);
-  return { watched: !!ctx.latest.services || probs.length > 0, ok: !probs.length && !down.length, problems: probs.slice(0, 4).map(p => p.title), down: down.map(s => s.name).slice(0, 6) };
+  const svc = ctx.latest.services || [], list = Array.isArray(svc) ? svc : svc.list || [], down = list.filter(s => s.state === 'down' || s.up === false), dark = list.filter(s => s.state === 'unknown');
+  const probs = (ctx.notify.getProblems ? ctx.notify.getProblems() : []).filter(p => !down.some(s => p.key === `svc:${s.id}`)); // a service that is down is also a problem: one thing
+  const count = probs.length + down.length, known = count > 0 || dark.length < list.length;
+  return { watched: !!ctx.latest.services || probs.length > 0, ok: known && !count && !dark.length, known, count, unchecked: dark.length, problems: probs.slice(0, 4).map(p => p.title), down: down.map(s => s.name).slice(0, 6), unsure: dark.map(s => `${s.name}: not checked`).slice(0, 6) };
 }
 // 0.25.0: without "Server details" the Hub only says all good / needs a look, not what
-function healthBrief() { const x = health(), n = x.down.length + x.problems.length; return { watched: x.watched, ok: x.ok, problems: n ? [`${n} thing${n === 1 ? '' : 's'} on the server need${n === 1 ? 's' : ''} a look`] : [], down: [] }; }
+function healthBrief() { const x = health(), n = x.count, u = x.unchecked; return { ...x, problems: n ? [`${n} thing${n === 1 ? '' : 's'} on the server need${n === 1 ? 's' : ''} a look`] : [], down: [], unsure: u && n ? [`${u} thing${u === 1 ? '' : 's'} not checked`] : [] }; }
 // clan lane: Discord scheduled events and Wise Old Man competitions starting or ending today or tomorrow
 function clanEvents() {
   const from = cal.start || new Date().setHours(0, 0, 0, 0), to = from + 2 * 864e5, out = [];
@@ -206,7 +207,7 @@ function arrived(who, awayMs) {
   const done = ctx.store.get('home.chores', []).filter(c => c.doneAt >= since && c.doneBy && c.doneBy !== who);
   for (const o of H().people) { const did = done.filter(c => c.doneBy === o.id).map(c => c.text.toLowerCase()); if (did.length) lines.push({ k: 'chore', text: `${o.name} did ${did.slice(0, 3).join(', ')}.` }); }
   const nextT = timersView().find(x => x.left > 0); if (nextT) lines.push({ k: 'chore', text: `${nextT.name} finishes at ${t(nextT.endAt)}.` });
-  const hl = health(); lines.push({ k: 'ok', text: hl.ok ? 'Nothing broke.' : `Needs a look: ${[...hl.down, ...hl.problems].slice(0, 2).join(', ')}.` });
+  const hl = health(); if (hl.watched !== false) lines.push({ k: 'ok', text: hl.count ? `Needs a look: ${[...hl.down, ...hl.problems].slice(0, 2).join(', ')}.` : hl.ok ? 'Nothing broke.' : hl.known ? `Nothing broke that I know of, but ${hl.unchecked} not checked.` : 'Nobody has checked the server yet.' });
   recap = { who, name: p?.name || 'you', from: since, to: Date.now(), lines, at: Date.now() };
   autoLog('Welcome recap', `${lines.length} lines`, 'done', `${p?.name || 'someone'} came home`);
   scene('arriving', 'arrival').catch(() => {}); push();

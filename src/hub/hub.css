@@ -32,6 +32,7 @@ html,body{height:100%;overflow:hidden;user-select:none;cursor:default}
 .hub .bu-switch{width:48px;height:27px;border-width:2px;border-radius:8px}
 .hub .bu-switch::before{width:15px;height:15px;left:4px;top:4px}
 .hub .bu-switch:checked::before{transform:translateX(21px)}
+.hub .bu-switch.idk{opacity:.45} /* a TV that does not answer: on or off is not known, a press still tries */
 .hub .bu-check{gap:12px;margin:0;padding:4px 0;min-width:0}
 .hub .bu-check>input{width:22px;height:22px;border-width:2px;border-radius:5px}
 .hub .bu-check>input[type=radio]{border-radius:50%}
@@ -52,7 +53,7 @@ html,body{height:100%;overflow:hidden;user-select:none;cursor:default}
 .who{display:grid;gap:8px;justify-items:end}
 .ppl{display:flex;align-items:center;gap:28px;min-height:40px}
 .ppl small{margin-left:8px}
-.ppl.many{gap:18px}.ppl.many small{display:none}
+.ppl.many{gap:18px}.ppl.many small:not(.idk){display:none}
 .hub .scenes{gap:0 34px;font-size:22px}
 .warnl{flex:none;display:flex;align-items:center;gap:14px;border-top:1px solid var(--bu-line);padding-top:8px}
 .warnl>:last-child{margin-left:auto}.warnl small{margin-left:12px}

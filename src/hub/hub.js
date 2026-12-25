@@ -45,9 +45,10 @@ function topBar(v) {
   const wx = w.now ? `<div><p class="say">${sky(w.now)}</p><small>High ${w.today?.hi ?? '–'}°, low ${w.today?.lo ?? '–'}°${w.today?.sunset ? `, sunset ${tm(w.today.sunset)}` : ''}</small></div>
     <div class="hrs">${(w.hours || []).map(h => `<span>${hr(h.at)}<b>${h.temp}°</b>${h.wet ? esc(h.wet) : ''}</span>`).join('')}</div>`
     : `<div><p class="say">Weather</p><small>${esc(w.error || 'Pick your town in Settings › Hub')}</small></div><div></div>`;
-  const people = ppl.map(p => mark(p.home === true ? 'ok' : 'off', `<b>${esc(p.name)}</b><small>${!p.tracked ? 'add phone' : p.home ? (p.since && Date.now() - p.since < 12 * 3600e3 ? `home ${tm(p.since)}` : 'home') : 'out'}</small>`)).join('');
+  const many = ppl.length > 2; // then there is only room for the marks
+  const people = ppl.map(p => { const idk = p.tracked && p.home == null; return mark(p.home === true ? 'ok' : 'off', `<b>${esc(p.name)}</b><small${idk ? ' class="idk" title="not known yet"' : ''}>${!p.tracked ? 'add phone' : idk ? (many ? '?' : 'not known yet') : p.home ? (p.since && Date.now() - p.since < 12 * 3600e3 ? `home ${tm(p.since)}` : 'home') : 'out'}</small>`); }).join('');
   return `<header class="top"><div class="clk"><time id="clk">${tm(d).replace(/\s?[AP]M/i, '')}</time><span><b>Burrow Hub</b><span id="dte">${tm(d).replace(/^[\d:]+\s?/, '')}</span><span>${d.toLocaleDateString([], { weekday: 'long', month: 'short', day: 'numeric' })}</span></span></div>
-    ${wx}<div class="who"><div class="ppl ${ppl.length > 2 ? 'many' : ''}">${people}</div>
+    ${wx}<div class="who"><div class="ppl ${many ? 'many' : ''}">${people}</div>
     ${nav('scenes', 'Scenes', 'scenes', SCENES.map(([id, name]) => tab(v.scene?.id === id && Date.now() - v.scene.at < 6 * 3600e3, `data-scene="${id}"`, name, busy['sc' + id])).join(''))}</div></header>`;
 }
 function alerts(v) {
@@ -125,14 +126,14 @@ const GAME = { on: 'On', rest: 'Rest', off: 'Off', wifi: 'On the Wi-Fi', away: '
 const meter = (pct) => `<div class="bu-meter"><i style="width:${pct}%"></i></div>`;
 function screens(v) {
   const tvs = (v.tvs || []).map(t => {
-    const on = t.power === 'on', setup = t.power === 'setup', id = esc(t.id), name = esc(t.name);
+    const on = t.power === 'on', setup = t.power === 'setup', idk = t.power === 'unknown', id = esc(t.id), name = esc(t.name);
     const state = setup ? 'Add its address in Settings › Hub' : `${on ? sub(['On', t.playing ? 'Jellyfin' : t.app || t.inputTitle]) : t.power === 'unknown' ? (t.error || 'Not answering').replace(/\.$/, '') : 'Standby'}. ${sub([t.brandName, t.room])}`;
     const ins = (t.inputs ? t.inputs.slice(0, 3).map((x, i) => [`hdmi${(/port=(\d)/.exec(x.uri) || [])[1] || i + 1}`, x.title || `HDMI ${i + 1}`, t.input === x.uri]) : [['hdmi1', 'HDMI 1', /port=1/.test(t.input || '')], ['hdmi2', 'HDMI 2', /port=2/.test(t.input || '')]]);
     const apps = ['Jellyfin', 'YouTube'].filter(a => !t.apps?.length || t.apps.some(x => x.toLowerCase().includes(a.toLowerCase()))).map(a => [a, a, !!(t.app && t.app.toLowerCase().includes(a.toLowerCase())) || (a === 'Jellyfin' && !!t.playing)]);
     const all = [...ins, ...apps], here = all.findLastIndex(x => x[2]); // an app wins over the input it runs on: there is one thread
     const vol = t.volume ?? null;
     const volume = on && (vol != null || t.steps) ? `<span class="vol">${btn(`data-vol="-2" data-tv="${id}" aria-label="${name} quieter"`, '−')}${vol != null ? `<output aria-label="${name} volume">${t.mute ? 'muted' : vol}</output>` : ''}${btn(`data-vol="+2" data-tv="${id}" aria-label="${name} louder"`, '+')}</span>` : '';
-    return `<div class="dev"><div class="dh"><div><b>${name}</b><small>${esc(state)}</small></div>${volume}<input type="checkbox" role="switch" class="bu-switch" data-tvpower="${id}" data-on="${on ? 1 : 0}" aria-label="${name} power" ${on ? 'checked' : ''} ${setup || busy['tv' + t.id] ? 'disabled' : ''}></div>
+    return `<div class="dev"><div class="dh"><div><b>${name}</b><small>${esc(state)}</small></div>${volume}<input type="checkbox" role="switch" class="bu-switch ${idk ? 'idk' : ''}" data-tvpower="${id}" data-on="${on ? 1 : 0}" aria-label="${name} power${idk ? ', not known' : ''}" ${on ? 'checked' : ''} ${setup || busy['tv' + t.id] ? 'disabled' : ''}></div>
       ${on ? nav(`in-${t.id}`, `${t.name} input`, '', all.map(([k, label], i) => tab(i === here, `data-tv="${id}" data-input="${esc(k)}"`, label, busy['tv' + t.id])).join('')) : ''}</div>`;
   }).join('');
   const games = (v.consoles || []).map(g => { const on = g.power === 'on', off = g.type === 'xbox' ? 'Turn off' : 'Rest mode', wait = busy[`co${g.id}`];
@@ -151,9 +152,12 @@ const poster = (x) => `<div class="poster" data-bu-object ${x.poster ? `style="b
 const clock = (m) => `${Math.floor(m / 60)}:${String(m % 60).padStart(2, '0')}`;
 const buddyActs = (s) => (s?.actions?.length ? `<span class="acts">${s.actions.map(a => btn(`data-say="${esc(a.id)}"`, esc(a.label))).join('')}</span>` : '');
 const buddyPic = () => (brand ? `<img src="${brand}" alt="">` : IC('home', 44));
+// the server in a mark, a word and a line. What is broken comes first, and only what was checked is good.
+const server = (h = {}) => h.watched === false ? ['off', 'Not connected', 'Add burrow-server to watch it'] : h.count ? ['warn', 'Needs a look', `${h.count} thing${h.count === 1 ? '' : 's'}, tap for details`]
+  : !h.known ? ['off', 'Not known yet', 'Nothing was checked yet'] : h.unchecked ? ['off', `${h.unchecked} not checked`, 'The rest is fine'] : ['ok', 'All good', 'Server, Jellyfin and the rest'];
 function bottom(v) {
-  const h = v.health || {}, ok = h.ok !== false, ppl = v.people || [], pn = (w) => ppl.find(p => p.id === w)?.name || '', wrong = [...(h.down || []), ...(h.problems || [])].length;
-  const hc = `<section class="hp server">${head('Server')}<button class="srv" data-health>${mark(h.watched === false ? 'off' : ok ? 'ok' : 'warn', `<b>${h.watched === false ? 'Not connected' : ok ? 'All good' : 'Needs a look'}</b>`)}<small>${h.watched === false ? 'Add burrow-server to watch it' : ok ? 'Server, Jellyfin and the rest' : `${wrong} thing${wrong === 1 ? '' : 's'}, tap for details`}</small></button></section>`;
+  const [state, word, more] = server(v.health), ppl = v.people || [], pn = (w) => ppl.find(p => p.id === w)?.name || '';
+  const hc = `<section class="hp server">${head('Server')}<button class="srv" data-health>${mark(state, `<b>${word}</b>`)}<small>${more}</small></button></section>`;
   const tick = (data, done, text, small) => `<label class="bu-check ${done ? 'done' : ''}" ${data}><input type="checkbox" ${done ? 'checked' : ''}><span>${esc(text)}${small ? ` <small>${esc(small)}</small>` : ''}</span></label>`;
   const list = (v.list || []).slice(0, 8).map(x => tick(`data-item="${esc(x.id)}"`, x.done, x.text, x.who && pn(x.who))).join('');
   const lc = `<section class="hp lcard">${head('Shared list', 'add from your phones too', btn('data-addlist', 'Add') + ((v.list || []).some(x => x.done) ? btn('data-cleardone', 'Clear ticked') : ''))}${list ? `<div class="ls" data-left="${v.list.length - 8}">${list}</div>` : '<p class="bu-quiet">Nothing on the list.</p>'}</section>`;
@@ -181,9 +185,9 @@ function overlays(v) {
 }
 function sheetHtml(s) {
   const who = `<select class="bu-field" id="w1" aria-label="Who"><option value="">Anyone</option>${(V?.people || []).map(p => `<option value="${esc(p.id)}">${esc(p.name)}</option>`).join('')}</select>`, cancel = no('data-close', 'Cancel');
-  if (s.kind === 'confirm') { const yes = go('data-yes', s.yes || 'Yes'); return pop(s.title, `<p>${esc(s.text)}</p>`, s.run.op === 'alarm' ? cancel + yes : yes + cancel); } // the first one has the focus: an Enter too many never turns the alarm off
-  if (s.kind === 'health') { const h = V?.health || {}, bad = [...(h.down || []).map(n => `${n} is down`), ...(h.problems || [])];
-    return pop('Burrow', bad.length ? `<div class="bu-rows">${bad.map(line).join('')}</div>` : '<p>All good.</p>', go('data-panel', 'Open Burrow Buddy') + no('data-close', 'Close'), { small: h.ok ? 'Everything on the server is up.' : 'What needs a look', shade: 'data-close' }); }
+  if (s.kind === 'confirm') { const yes = go('data-yes', s.yes || 'Yes'); return pop(s.title, `<p>${esc(s.text)}</p>`, cancel + yes); } // the first one has the focus: an Enter too many does nothing
+  if (s.kind === 'health') { const h = V?.health || {}, [state, word, more] = server(V?.health), rows = [...(h.down || []).map(n => `${n} is down`), ...(h.problems || []), ...(h.unsure || [])];
+    return pop('Burrow', `${state === 'warn' ? '' : `<p>${mark(state, `<b>${word}</b>`)}</p>`}${rows.length ? `<div class="bu-rows">${rows.map(line).join('')}</div>` : ''}`, go('data-panel', 'Open Burrow Buddy') + no('data-close', 'Close'), { small: state === 'ok' ? 'Everything on the server is up.' : state === 'warn' ? 'What needs a look' : `${more}.`, shade: 'data-close' }); }
   if (s.kind === 'addlist') return pop('Add to the list', `<div class="frm"><input class="bu-field" id="t1" maxlength="80" placeholder="Milk, batteries…" aria-label="What to add">${who}</div>`, go('data-save="list"', 'Add') + cancel);
   if (s.kind === 'addchore') return pop('Add a chore or a timer', `<div class="frm two"><input class="bu-field" id="t1" maxlength="60" placeholder="Trash out, Laundry…" aria-label="Chore or timer"><input class="bu-field" id="m1" placeholder="minutes" inputmode="numeric" aria-label="Minutes">${who}<select class="bu-field" id="r1" aria-label="How often"><option value="once">Once</option><option value="daily">Every day</option><option value="weekly">Every week</option></select></div>`, go('data-save="chore"', 'Add') + cancel, { small: 'A timer needs minutes (laundry 45, oven 20). Leave minutes empty for a chore.' });
   return '';

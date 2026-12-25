@@ -23,11 +23,11 @@ const calendar = require('../src/home/calendar');
 const gone = [];
 const merge = (a, b) => { const out = { ...a }; for (const [k, v] of Object.entries(b)) out[k] = v && typeof v === 'object' && !Array.isArray(v) ? merge(a?.[k] || {}, v) : v; return out; };
 let cfg = { home: { enabled: false, people: [{ id: 'a', name: 'A', color: '#e0a35a', ip: '' }], tvs: [], ps4: { ip: '' }, hue: { ip: '' }, rooms: ['Living room'], cameraRooms: {}, weather: { place: null, units: 'f', alerts: true } } };
-const secrets = {}, mem = {};
+const secrets = {}, mem = {}, latest = {}, notify = {};
 let pushes = 0;
 home.init({
   config: { get: () => cfg, save: (p) => { cfg = merge(cfg, p); }, secret: (k) => secrets[k] || '', setSecrets: (p) => { for (const [k, v] of Object.entries(p)) { if (v == null) delete secrets[k]; else secrets[k] = v; } } },
-  store: { get: (k, d) => (k in mem ? mem[k] : d), set: (k, v) => { mem[k] = v; }, log: () => {} }, notify: {}, latest: {}, toHub: () => { pushes++; }, skin: () => 'classic', say: () => {}, onPersonRemoved: (id) => gone.push(id),
+  store: { get: (k, d) => (k in mem ? mem[k] : d), set: (k, v) => { mem[k] = v; }, log: () => {} }, notify, latest, toHub: () => { pushes++; }, skin: () => 'classic', say: () => {}, onPersonRemoved: (id) => gone.push(id),
 });
 const settle = () => new Promise(r => setTimeout(r, 250));
 
@@ -133,4 +133,21 @@ test('calendars: a link that does not work is not saved, and says what to copy i
   }
   assert.equal(JSON.stringify([cfg, secrets]), before);
   assert.equal(calendar.tidy('https://outlook.live.com/owa/calendar/1/2/calendar.html'), 'https://outlook.live.com/owa/calendar/1/2/calendar.ics');
+});
+
+// What the server tile says: only what was looked at is good.
+const seen = (services, problems = []) => { latest.services = services; notify.getProblems = () => problems; const h = home.view('a').health; delete notify.getProblems; delete latest.services; return h; };
+const up = { id: 'x', name: 'Films', state: 'up' }, down = { id: 'y', name: 'Music', state: 'down' }, dark = { id: 'z', name: 'Boot tasks', state: 'unknown' };
+test('server health: nothing checked yet is never "all good"', () => {
+  for (const s of [undefined, [], [dark], { list: [dark] }]) { const h = seen(s); assert.equal(h.ok, false); assert.equal(h.known, false); assert.equal(h.count, 0); }
+});
+test('server health: what could not be checked is counted and named, and something down comes first', () => {
+  let h = seen([up, dark]); assert.deepEqual([h.ok, h.known, h.count, h.unchecked, h.unsure], [false, true, 0, 1, ['Boot tasks: not checked']]);
+  h = seen([up, dark, down]); assert.deepEqual([h.ok, h.count, h.unchecked, h.down], [false, 1, 1, ['Music']]);
+  h = seen([up]); assert.deepEqual([h.ok, h.known, h.count, h.unchecked], [true, true, 0, 0]);
+  h = seen([up, down], [{ key: 'svc:y', title: 'Music is down' }, { key: 'disk', title: 'The disk is full' }]); assert.deepEqual([h.count, h.down, h.problems], [2, ['Music'], ['The disk is full']], 'one service is one thing');
+});
+test('server health: without "Server details" the numbers are right and nothing is named', () => {
+  latest.services = [up, dark, down, { ...down, id: 'w', name: 'Books' }]; const h = home.view('hub').health; delete latest.services;
+  assert.equal(h.count, 2); assert.equal(h.unchecked, 1); assert.deepEqual([h.down, h.problems, h.unsure], [[], ['2 things on the server need a look'], ['1 thing not checked']]); assert.doesNotMatch(JSON.stringify(h), /Music|Boot tasks|Books/);
 });

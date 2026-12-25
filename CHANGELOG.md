@@ -11,6 +11,8 @@ Each release's notes. The release workflow publishes the section that matches th
 - **Two new looks**, Burrow and Daylight. A new install opens in Burrow. Already have it? Your look, colour and pull stay as they are. Cyan and Black now follow the look.
 - **PlayStations and Xboxes always show both buttons**, Wake and Rest mode, with the one that can't be used dimmed.
 - **Fixed:** Settings said the Hub was hidden while it was showing, and now keeps itself up to date while it's open.
+- **What nobody knows is not "all good".** A server that was not checked, a person not seen yet and a TV that does not answer now say so.
+- **Leaving and Disarm open on Cancel**, like the Ring alarm, so pressing Enter once too often does nothing.
 - Your layout, rooms, devices, automations and who can do what are unchanged, and so is how the Ring alarm works.
 
 ## New in 0.11.0: Make it yours
