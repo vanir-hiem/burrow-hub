@@ -1,6 +1,6 @@
 {
   "name": "burrow-hub",
-  "version": "0.13.0",
+  "version": "0.13.1",
   "description": "Smart home screen for a TV or second monitor, with per-person permissions and a 90-day activity log.",
   "main": "src/main.js",
   "scripts": {
@@ -8,7 +8,7 @@
     "test": "node --test"
   },
   "engines": {
-    "node": ">=20"
+    "node": ">=22.12"
   },
   "author": "vanir-hiem",
   "license": "MIT",
@@ -19,6 +19,6 @@
     "ws": "^8.23.4"
   },
   "devDependencies": {
-    "electron": "33.4.11"
+    "electron": "45.8.2"
   }
 }
