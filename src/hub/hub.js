@@ -226,7 +226,7 @@ function render() {
   if (!V || Panels.busy() || Date.now() - held < 20e3) return; // a panel or a light being dragged stays under the finger
   const away = V.care && (V.people || []).some(p => p.tracked) && (V.people || []).filter(p => p.tracked).every(p => p.home === false);
   hub.classList.toggle('away', !!away);
-  BurrowUI.setSkin(V.look); BurrowUI.set({ colour: V.colour, calm: V.calm }); // Settings > Hub > Look
+  BurrowUI.setSkin(V.look); BurrowUI.setGlass(V.glassBack, V.glassClear); BurrowUI.set({ colour: V.colour, calm: V.calm }); // Settings > Hub > Look
   const dim = V.night && Date.now() > wakeUntil && !sheet && !V.recap && !Panels.on();
   const fresh = sheet !== shown, were = new Map([...hub.querySelectorAll('.hp')].map(p => [p.dataset.pn, p.scrollTop]));
   draw(hub, topBar(V) + alerts(V) + `<div class="board">${calendar(V)}${rooms(V)}${cameras(V)}${screens(V)}${bottom(V)}</div>` + overlays(V) + (dim ? night(V) : ''));
