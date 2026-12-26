@@ -2,6 +2,12 @@
 
 Each release's notes. The release workflow publishes the section that matches the version.
 
+## New in 0.13.0: Colour behind Glass
+
+- **Glass has colour.** It lies over a gradient you pick: Aurora, Sunset or Tide, in Settings under Look. The TV screen follows.
+- **Clear glass** lets more of that colour through.
+- Small print and marks in Glass are lighter, so they read easier.
+
 ## New in 0.12.0: A calmer Hub
 
 - **The Hub has a new look.** Lines instead of boxes, and one glowing thread under the scene, the input and the alarm mode you are on. Lights have sliders you can drag, and every state has a mark with a word beside it.

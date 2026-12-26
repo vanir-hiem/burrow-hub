@@ -28,7 +28,7 @@ const roomOf = (name) => { const n = String(name || '').toLowerCase(); return H(
 // ---------- view ----------
 function lightsIn(room) { return hue.view().lights.filter(l => (l.room && l.room.toLowerCase() === room.toLowerCase()) || (!l.room && roomOf(l.name) === room) || H().lightRooms?.[l.id] === room); }
 function camRoom(c) { return H().cameraRooms?.[c.id] || roomOf(c.name); }
-const { LOOKS, COLOURS, lookOf } = require('./look');
+const { LOOKS, BACKS, COLOURS, lookOf } = require('./look');
 const Layout = require('../hub/layout');
 function view(col = 'hub') {
   const h = H(), b = cams.view(), tvs = screens.view(), play = consoles.view(), w = weather.view(), pres = presence.view();
@@ -39,7 +39,7 @@ function view(col = 'hub') {
     bridge: h.hue.ip && r === (h.hue.room || 'Living room'), pc: r === (h.pcRoom || 'Living room'), scene: roomScene(r) }));
   const t0 = new Date(); t0.setHours(0, 0, 0, 0);
   return {
-    enabled: !!h.enabled, at: Date.now(), view: h.view || 'household', look: lookOf(h.look), colour: h.colour ?? '', calm: !!h.calm, care: h.care !== false, night: nightNow(), nightAt: h.nightAt || '00:30', bedtimeAt, scene: lastScene,
+    enabled: !!h.enabled, at: Date.now(), view: h.view || 'household', look: lookOf(h.look), glassBack: h.glassBack, glassClear: !!h.glassClear, colour: h.colour ?? '', calm: !!h.calm, care: h.care !== false, night: nightNow(), nightAt: h.nightAt || '00:30', bedtimeAt, scene: lastScene,
     panels: h.panels || null, arrange: perms.cell(h, 'hub', 'layout') === 'yes', people, rooms,
     weather: w.ok ? { now: w.now, today: w.today, tomorrow: w.tomorrow, hours: w.hours.filter((_, i) => i % 2 === 0).slice(0, 4), coming: w.coming, place: w.place } : { error: w.error, place: w.place },
     alerts: (w.alerts || []).filter(a => !(H().dismissed || []).includes(a.id)),
@@ -327,8 +327,9 @@ async function setupOp(a = {}) {
       for (const k of ['nightAt']) if (/^\d{1,2}:\d{2}$/.test(p[k] || '')) out[k] = p[k];
       if (['household', 'everything'].includes(p.view)) out.view = p.view;
       if (LOOKS.includes(p.look)) out.look = p.look;
+      if (BACKS.includes(p.glassBack)) out.glassBack = p.glassBack;
       if (COLOURS.includes(p.colour)) out.colour = p.colour;
-      for (const k of ['care', 'wave', 'ripple', 'magnetic', 'calm']) if (typeof p[k] === 'boolean') out[k] = p[k];
+      for (const k of ['care', 'wave', 'ripple', 'magnetic', 'calm', 'glassClear']) if (typeof p[k] === 'boolean') out[k] = p[k];
       if (p.auto && typeof p.auto === 'object') out.auto = Object.fromEntries(Object.entries(p.auto).filter(([, v]) => typeof v === 'boolean'));
       if (Array.isArray(p.people)) out.people = h.people.map(o => { const x = p.people.find(y => y?.id === o.id); return x ? { ...o, name: clean(x.name, 24) || o.name, color: /^#[0-9a-f]{6}$/i.test(x.color) ? x.color : o.color, ip: /^[\d.]*$/.test(x.ip || '') ? (x.ip || '') : '' } : o; }); // by id; personAdd and personRemove change who is on the list
       if (Array.isArray(p.tvs)) out.tvs = h.tvs.map(o => { const x = p.tvs.find(y => y?.id === o.id); return x ? { ...o, name: clean(x.name, 30) || o.name, brand: screens.NAMES[x.brand] ? x.brand : screens.brandOf(o), room: clean(x.room, 30), ip: /^[\d.]*$/.test(x.ip || '') ? (x.ip || '') : '', jfDevice: clean(x.jfDevice, 40) } : o; }); // by id; tvAdd and tvRemove change which TVs are on the list

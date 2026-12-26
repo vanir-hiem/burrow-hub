@@ -37,7 +37,7 @@
 
   function paint() {
     if (!v) return; const h = v.home, a = h.auto || {};
-    BurrowUI.setSkin(h.look); BurrowUI.set({ magnetic: h.magnetic !== false, colour: h.colour, calm: !!h.calm });
+    BurrowUI.setSkin(h.look); const back = BurrowUI.setGlass(h.glassBack, h.glassClear); BurrowUI.set({ magnetic: h.magnetic !== false, colour: h.colour, calm: !!h.calm });
     const n = (x, one, many = one + 's') => (x ? `${x} ${x === 1 ? one : many}` : 'none yet'), colour = BurrowUI.readColour(h.colour || '');
     const answers = (x) => fld('Status', mark(x.ip ? x.ok : null, !x.ip ? 'no address yet' : x.ok === true ? 'answers' : x.ok === false ? 'not answering' : 'checking…'), 'div');
     const people = h.people.map((p, i) => { const w = v.presence?.[p.id]; return `<div class="item hp" data-i="${i}"><h3>${esc(p.name)}</h3><div class="flds">
@@ -83,6 +83,8 @@
     say({ on: h.enabled, shown: !!shows?.shown });
     fill(box, `
       ${fold('look', 'Look', 'this window and the TV screen', `<div class="looks" role="radiogroup" aria-label="Look">${Object.entries(BurrowUI.SKINS).map(([k, name]) => `<label class="bu-check"><input type="radio" name="hub-look" value="${k}" ${k === h.look ? 'checked' : ''}><span>${esc(name)}</span></label>`).join('')}</div>
+        ${h.look === 'glass' ? `<div><div class="bu-opt"><span>Behind the glass<small>${BurrowUI.BACKS[back]}</small></span><span class="bu-swatches" role="group" aria-label="Behind the glass">${Object.entries(BurrowUI.BACKS).map(([k, name]) => `<button type="button" data-bu-glass="${k}" title="${name}" aria-label="${name}" aria-pressed="${k === back}"></button>`).join('')}</span></div>
+        ${chk('hub-clear', h.glassClear, 'Clear glass', 'A lighter tint, so more of the colour shows')}</div>` : ''}
         <div><div class="bu-opt"><span>The thread's colour<small>The line that marks where you are</small></span><span class="bu-swatches">${Object.entries(COLOURS).map(([k, name]) => `<button type="button" data-colour="${k}" aria-label="${name}" aria-pressed="${k === colour}" ${k ? `style="background:${k}"` : ''}></button>`).join('')}</span></div>
         ${chk('hub-calm', h.calm, 'No movement', 'Everything jumps straight to where it ends up')}
         ${chk('hub-magnetic', h.magnetic !== false, 'Magnetic pull', 'In this window, buttons lean toward the pointer a little')}</div>`)}
@@ -160,6 +162,7 @@
     if (t.name === 'hub-look') return save({ look: t.value });
     if (id === 'hub-units') return save({ weather: { units: t.value } });
     if (id === 'hub-care') return save({ care: t.checked });
+    if (id === 'hub-clear') return save({ glassClear: t.checked });
     if (id === 'hub-calm') return save({ calm: t.checked });
     if (id === 'hub-magnetic') return save({ magnetic: t.checked });
     if (id.startsWith('au-')) return save({ auto: { [id.slice(3)]: t.checked } });
@@ -176,6 +179,7 @@
   // kept as you type, so a repaint or a link that didn't work never empties the boxes
   box.addEventListener('input', (e) => { const t = e.target; if (t.dataset.cf) cf[t.dataset.cf] = t.value; if (t.id === 'cal-url') calUrl = t.value; if (t.id === 'cal-name') calName = t.value; if (t.dataset.new) newTv[t.dataset.new] = t.value; if (t.dataset.newco) newCo[t.dataset.newco] = t.value; if (t.id === 'person-new') newName = t.value; });
   box.addEventListener('click', async (e) => {
+    const g = e.target.closest('[data-bu-glass]'); if (g && g !== document.documentElement) return save({ glassBack: g.dataset.buGlass });
     const c = e.target.closest('[data-colour]'); if (c) return save({ colour: c.dataset.colour });
     const t = e.target.closest('[data-h]'); if (!t || t.ariaDisabled) return; const op = t.dataset.h; t.ariaDisabled = 'true'; // not disabled, so it keeps the focus
     try {
