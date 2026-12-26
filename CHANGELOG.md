@@ -2,6 +2,10 @@
 
 Each release's notes. The release workflow publishes the section that matches the version.
 
+## New in 0.13.2: Your desktop stays yours
+
+- **Fixed:** updating from inside the app no longer puts a new icon on your desktop. Only a first install adds one, so an icon you moved or deleted stays that way.
+
 ## New in 0.13.1: A newer engine
 
 - **Burrow Hub runs on Electron 45**, which still gets security fixes. The old one no longer did.
