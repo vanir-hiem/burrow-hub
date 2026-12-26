@@ -2,6 +2,11 @@
 
 Each release's notes. The release workflow publishes the section that matches the version.
 
+## New in 0.13.1: A newer engine
+
+- **Burrow Hub runs on Electron 45**, which still gets security fixes. The old one no longer did.
+- Nothing looks or works differently, and your settings and saved keys stay as they are.
+
 ## New in 0.13.0: Colour behind Glass
 
 - **Glass has colour.** It lies over a gradient you pick: Aurora, Sunset or Tide, in Settings under Look. The TV screen follows.
