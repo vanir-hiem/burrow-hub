@@ -82,7 +82,7 @@
     const code = (id, from, go) => `<div class="flds add">${fld(`Code from ${from}`, `<input class="bu-field" id="${id}-code" inputmode="numeric" autocomplete="one-time-code" maxlength="8">`)}<button class="bu-btn2" data-h="${go}">Verify</button></div>`;
     say({ on: h.enabled, shown: !!shows?.shown });
     fill(box, `
-      ${fold('look', 'Look', 'this window and the TV screen', `<div class="looks" role="radiogroup" aria-label="Look">${Object.entries(BurrowUI.SKINS).map(([k, name]) => `<label class="bu-check"><input type="radio" name="hub-look" value="${k}" ${k === h.look ? 'checked' : ''}><span>${esc(name)}</span></label>`).join('')}</div>
+      ${fold('look', 'Look', 'this window and the TV screen', `<label class="bu-opt"><span>Look</span><select class="bu-field bu-pick" id="hub-look">${Object.entries(BurrowUI.SKINS).map(([k, name]) => `<option value="${k}" ${k === h.look ? 'selected' : ''}>${esc(name)}</option>`).join('')}</select></label>
         ${h.look === 'glass' ? `<div><div class="bu-opt"><span>Behind the glass<small>${BurrowUI.BACKS[back]}</small></span><span class="bu-swatches" role="group" aria-label="Behind the glass">${Object.entries(BurrowUI.BACKS).map(([k, name]) => `<button type="button" data-bu-glass="${k}" title="${name}" aria-label="${name}" aria-pressed="${k === back}"></button>`).join('')}</span></div>
         ${chk('hub-clear', h.glassClear, 'Clear glass', 'A lighter tint, so more of the colour shows')}</div>` : ''}
         <div><div class="bu-opt"><span>The thread's colour<small>The line that marks where you are</small></span><span class="bu-swatches">${Object.entries(COLOURS).map(([k, name]) => `<button type="button" data-colour="${k}" aria-label="${name}" aria-pressed="${k === colour}" ${k ? `style="background:${k}"` : ''}></button>`).join('')}</span></div>
@@ -159,7 +159,7 @@
     if (id === 'hub-disp') return save({ display: t.value });
     if (id === 'hub-night') return save({ nightAt: t.value });
     if (id === 'hub-view') return save({ view: t.value });
-    if (t.name === 'hub-look') return save({ look: t.value });
+    if (t.id === 'hub-look') return save({ look: t.value });
     if (id === 'hub-units') return save({ weather: { units: t.value } });
     if (id === 'hub-care') return save({ care: t.checked });
     if (id === 'hub-clear') return save({ glassClear: t.checked });
